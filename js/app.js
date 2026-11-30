@@ -374,7 +374,8 @@
       if (rec.newBest && prevBest) extra.push('New best!');
       if (rec.newWorld) extra.push('World unlocked: ' + rec.newWorld.name + '!');
       if (level.world && level.world < 6 && !Save.worldUnlocked(level.world + 1)) { const need = WF.WORLDS[level.world].starsNeeded - Save.campaignStars(); if (need > 0) extra.push(need + ' more star' + (need > 1 ? 's' : '') + ' to open ' + WF.WORLDS[level.world].name + '.'); }
-      if (level.id === '1-6' && prevBest === 0) extra.push('Daily Site and Endless Sites unlocked!');
+      if (level.id === '1-6' && prevBest === 0) extra.push('Endless Sites unlocked!');
+      if (level.id === '3-1' && prevBest === 0) extra.push('Daily Site unlocked!');
       if (level.daily) { const st = '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars); shareText = 'Wild Fury Daily ' + level.daily + ': ' + st + ' ' + r.score.toLocaleString() + ' pts · ' + Save.dailyStreak() + '-day streak'; }
       if (level.daily) extra.push('Daily streak: ' + Save.dailyStreak() + '. A new site arrives at midnight UTC.');
       if (level.id === '6-6') extra.push('The land is wild again. Thank you for playing!');

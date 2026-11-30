@@ -14,7 +14,7 @@
 
   WF.WILDLIFE = {
     beaver:    { name: 'Barnaby Beaver',    radius: 20, mass: 2.2, color: '#9a6a3a', ability: 'Timber Dash', desc: 'Tap mid-air to chomp-dash forward. Double damage to wood.', strong: 'wood' },
-    falcon:    { name: 'Pip Falcon',        radius: 17, mass: 1.6, color: '#475569', ability: 'Mach Dive',   desc: 'Tap mid-air for a steep power dive. Lob it over, then drop it almost straight down. Shatters glass.', strong: 'glass' },
+    falcon:    { name: 'Pip Falcon',        radius: 17, mass: 1.6, color: '#475569', ability: 'Mach Dive',   desc: 'Tap mid-air to dive almost straight down. Lob it over a wall, then drop it on the other side. Shatters glass.', strong: 'glass' },
     porcupine: { name: 'Bramble Porcupine', radius: 19, mass: 1.9, color: '#6b5d52', ability: 'Quill Burst', desc: 'Tap mid-air to fire 3 quills that pierce wood and glass.', strong: 'wood & glass' },
     turtle:    { name: 'Sheldon Turtle',    radius: 23, mass: 3.4, color: '#2f9e55', ability: 'Shell Slam',  desc: 'Tap mid-air to drop straight down. Crushes concrete.', strong: 'concrete' },
     skunk:     { name: 'Spritz Skunk',      radius: 20, mass: 2.1, color: '#27272a', ability: 'Stink Bomb',  desc: 'Tap mid-air for an area blast that flings debris.', strong: 'wood, glass and clusters' },

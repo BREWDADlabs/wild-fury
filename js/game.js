@@ -222,7 +222,7 @@
         p.vx = p.vx / spd * 980; p.vy = p.vy / spd * 980 * 0.55;
         this.burst(p.x, p.y, '#d97706', 14);
       } else if (p.kind === 'falcon') {
-        p.vx = (p.vx < 0 ? -1 : 1) * Math.max(240, Math.min(480, Math.abs(p.vx) * 0.55)); p.vy = 920;
+        p.vx = (p.vx < 0 ? -1 : 1) * Math.max(80, Math.min(420, Math.abs(p.vx) * 0.4)); p.vy = 920; // a lob drops almost straight down
         this.burst(p.x, p.y, '#38bdf8', 16);
       } else if (p.kind === 'porcupine') {
         [-0.24, 0, 0.24].forEach(a => {
@@ -458,7 +458,7 @@
           if (p.isQuill && p.pierceLeft > 0 && (b.mat === 'wood' || b.mat === 'glass')) {
             p.pierceLeft--; (p.pierced = p.pierced || []).push(b.id);
             this.sfx('hit', b.mat);
-            this.damageBlock(b, 55, 'porcupine');
+            this.damageBlock(b, 72, 'porcupine'); // enough to cut a plank or pane in one pass
             this.burst(p.x, p.y, WF.MATERIALS[b.mat].color, 7, b.mat);
             p.vx *= 0.85; p.vy *= 0.85;
             continue;
@@ -602,9 +602,9 @@
         || this.pending.length > 0
         || this.blocks.some(b => !b.sleeping && !b.fixed) // anything still tumbling or rotating counts as moving
         || this.enemies.some(e => !e.sleeping);
-      if (!this.bird && (!moving || this.shotTimer > 14)) {
+      if (!this.bird && (!moving || this.shotTimer > 29)) { // only a scene that really never settles (30 s) is cut off
         this.settleTimer += dt;
-        if (this.settleTimer > 0.8 || this.shotTimer > 15) {
+        if (this.settleTimer > 0.8 || this.shotTimer > 30) {
           if (moving) this.sleepAll(); // safety cap reached: freeze what is left, judge the scene as it stands
           this.projectiles = [];
           this.settleTimer = 0;

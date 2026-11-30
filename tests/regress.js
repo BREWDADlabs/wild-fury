@@ -202,12 +202,14 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
     const q = new WF.Game({ id: 'q', blocks: [{ x: 700, y: 520, w: 20, h: 100, mat: 'wood' }, { x: 760, y: 520, w: 20, h: 100, mat: 'wood' }, { x: 820, y: 520, w: 20, h: 100, mat: 'wood' }], enemies: [{ x: 1500, y: 560, kind: 'surveyor' }], ammo: ['porcupine'], stars: [1, 2, 3] }, {});
     q.projectiles.push({ kind: 'porcupine', x: 650, y: 520, vx: 700, vy: 0, radius: 8, mass: 1.05, age: 0, rot: 0, isQuill: true, abilityUsed: true, spent: false, pierceLeft: 2 });
     let passed = 0; for (let i = 0; i < 40; i++) { q.step(1 / 60); }
-    const hpGone = q.blocks.filter(b => b.hp <= 25).length;
-    return { fvx: f.projectiles[0].vx, svx: s.projectiles[0].vx, hpGone };
+    const hpGone = 3 - q.blocks.length + q.blocks.filter(b => b.hp <= 25).length;
+    const f2 = mk('falcon'); f2.projectiles[0].vx = 60; f2.tap();
+    return { fvx: f.projectiles[0].vx, svx: s.projectiles[0].vx, hpGone, left: q.blocks.length, fsteep: Math.abs(f2.projectiles[0].vx) };
   });
   check(r11.fvx < 0, 'falcon dive keeps its sideways direction (vx ' + Math.round(r11.fvx) + ')');
   check(r11.svx < 300, 'skunk is spent by its blast (vx ' + Math.round(r11.svx) + ')');
-  check(r11.hpGone === 2, 'a quill pierces exactly two blocks (' + r11.hpGone + ')');
+  check(r11.hpGone === 2 && r11.left === 1, `a quill cuts through exactly two planks and stops at the third (${r11.left} of 3 left)`);
+  check(r11.fsteep >= 80 && r11.fsteep < 140, 'a falcon lobbed almost straight up dives almost straight down (sideways speed ' + Math.round(r11.fsteep) + ')');
 
   // 12. generated sites: materials match the lineup, bosses appear, daily fixed, ids replay
   const r12 = await p.evaluate(() => {

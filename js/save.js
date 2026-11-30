@@ -76,7 +76,14 @@
     if (!worldUnlocked(l.world)) return false;
     return l.index === 1 || starsOf(l.world + '-' + (l.index - 1)) > 0;
   }
-  function unlockedAnimals() { return WF.ANIMAL_ORDER.filter(a => a === 'beaver' || data.seenIntro[a]); }
+  /* An animal counts as unlocked once the site that introduces it has been cleared (just seeing the card is not enough). */
+  function unlockedAnimals() {
+    const have = { beaver: true };
+    WF.Levels.CAMPAIGN.forEach(l => { if (l.intro && starsOf(l.id) > 0) have[l.intro] = true; });
+    return WF.ANIMAL_ORDER.filter(a => have[a]);
+  }
+  const endlessUnlocked = () => starsOf('1-6') > 0;
+  const dailyUnlocked = () => starsOf('3-1') > 0;
   /* Endless sites actually won (skipped sites do not count). */
   function endlessCleared() { return Object.keys(data.stars).filter(k => k[0] === 'E' && data.stars[k] > 0).length; }
 
@@ -115,7 +122,7 @@
   }
 
   WF.Save = {
-    load, write, writeSettings, reset, record, starsOf, bestOf, campaignStars, worldStars, worldUnlocked, levelUnlocked, unlockedAnimals, dailyStreak, endlessCleared,
+    load, write, writeSettings, reset, record, starsOf, bestOf, campaignStars, worldStars, worldUnlocked, levelUnlocked, unlockedAnimals, endlessUnlocked, dailyUnlocked, dailyStreak, endlessCleared,
     get data() { return data; }
   };
 })();

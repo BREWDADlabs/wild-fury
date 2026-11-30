@@ -8,15 +8,16 @@
     WORLD_W: 1700, WORLD_H: 720, GROUND_Y: 600,
     SLING_X: 220, SLING_Y: 495,
     LAUNCH_POWER: 9.0, MAX_PULL: 125, GRAVITY: 780,
+    BLOCK_DMG: 0.05, ENEMY_DMG: 0.08, // damage = impact speed x mass x this. 0.05: only turtle and grizzly one-shot concrete, only grizzly one-shots steel
     UNUSED_BONUS: 3000
   };
 
   WF.WILDLIFE = {
     beaver:    { name: 'Barnaby Beaver',    radius: 20, mass: 2.2, color: '#9a6a3a', ability: 'Timber Dash', desc: 'Tap mid-air to chomp-dash forward. Double damage to wood.', strong: 'wood' },
-    falcon:    { name: 'Pip Falcon',        radius: 17, mass: 1.6, color: '#475569', ability: 'Mach Dive',   desc: 'Tap mid-air for a steep power dive. Lob it over, then drop it straight down. Shatters glass.', strong: 'glass' },
+    falcon:    { name: 'Pip Falcon',        radius: 17, mass: 1.6, color: '#475569', ability: 'Mach Dive',   desc: 'Tap mid-air for a steep power dive. Lob it over, then drop it almost straight down. Shatters glass.', strong: 'glass' },
     porcupine: { name: 'Bramble Porcupine', radius: 19, mass: 1.9, color: '#6b5d52', ability: 'Quill Burst', desc: 'Tap mid-air to fire 3 quills that pierce wood and glass.', strong: 'wood & glass' },
     turtle:    { name: 'Sheldon Turtle',    radius: 23, mass: 3.4, color: '#2f9e55', ability: 'Shell Slam',  desc: 'Tap mid-air to drop straight down. Crushes concrete.', strong: 'concrete' },
-    skunk:     { name: 'Spritz Skunk',      radius: 20, mass: 2.1, color: '#27272a', ability: 'Stink Bomb',  desc: 'Tap mid-air for an area blast that flings debris.', strong: 'area blast' },
+    skunk:     { name: 'Spritz Skunk',      radius: 20, mass: 2.1, color: '#27272a', ability: 'Stink Bomb',  desc: 'Tap mid-air for an area blast that flings debris.', strong: 'wood, glass and clusters' },
     grizzly:   { name: 'Goliath Grizzly',   radius: 28, mass: 5.2, color: '#6b4226', ability: 'Apex Roar',   desc: 'Tap mid-air for a shockwave and heavy slam. Wrecks steel.', strong: 'steel' }
   };
   WF.ANIMAL_ORDER = ['beaver', 'falcon', 'porcupine', 'turtle', 'skunk', 'grizzly'];
@@ -37,7 +38,7 @@
     salesman:  { name: 'Salesman Chad',      radius: 20, hp: 110, hat: '#38bdf8', vest: '#0284c7', score: 1000 },
     foreman:   { name: 'Foreman Frank',      radius: 22, hp: 160, hat: '#fb923c', vest: '#ea580c', score: 1200 },
     architect: { name: 'Architect Sterling', radius: 22, hp: 195, hat: '#e2e8f0', vest: '#1e293b', score: 1500 },
-    ceo:       { name: 'CEO Vance "Pave-It" Vanderbuilt', radius: 29, hp: 310, hat: '#fbbf24', vest: '#111827', score: 3000 }
+    ceo:       { name: 'CEO Vance "Pave-It" Vanderbuilt', radius: 29, hp: 500, hat: '#fbbf24', vest: '#111827', score: 3000 }
   };
   WF.ENEMY_CODE = { sv: 'surveyor', sa: 'salesman', fo: 'foreman', ar: 'architect', ce: 'ceo' };
 

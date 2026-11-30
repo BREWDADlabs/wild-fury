@@ -154,6 +154,104 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   await q.tap('#btn-rotate-exit'); await q.waitForTimeout(300);
   check(await q.evaluate(() => WF.App.mode === 'menu'), 'rotate prompt has a Leave site button');
 
+
+  // 8. material identity: damage of the FIRST hit at full pull. Only turtle and grizzly one-shot concrete, only grizzly one-shots steel.
+  const r8 = await p.evaluate(() => {
+    const out = {};
+    for (const kind of WF.ANIMAL_ORDER) for (const mat of ['wood', 'glass', 'concrete', 'steel']) {
+      const g = new WF.Game({ id: 't', blocks: [{ x: 900, y: 560, w: 24, h: 80, mat }], enemies: [{ x: 1600, y: 560, kind: 'surveyor' }], ammo: [kind], stars: [1, 2, 3] }, {});
+      g.wakeAll(); const b = g.blocks[0]; g.launch(1, 0);
+      const pr = g.projectiles[0]; pr.x = 700; pr.y = 560; pr.vx = 1125; pr.vy = 0; pr.spent = false;
+      let hit = 0;
+      for (let i = 0; i < 60 && !hit; i++) { pr.vy = Math.min(pr.vy, 0); const before = b.hp; g.step(1 / 60); if (b.hp < before) hit = before - b.hp; }
+      (out[kind] = out[kind] || {})[mat] = hit;
+    }
+    return out;
+  });
+  const HP = { wood: 70, glass: 36, concrete: 145, steel: 230 };
+  const brk = (k, m) => r8[k][m] >= HP[m];
+  const all = m => Object.keys(r8).every(k => brk(k, m));
+  check(all('glass') && all('wood'), 'every animal breaks wood and glass in one full-pull hit');
+  check(!brk('beaver', 'concrete') && !brk('falcon', 'concrete') && !brk('porcupine', 'concrete') && !brk('skunk', 'concrete') && brk('turtle', 'concrete') && brk('grizzly', 'concrete'), 'only the turtle and grizzly one-shot concrete');
+  check(!brk('turtle', 'steel') && brk('grizzly', 'steel') && !brk('beaver', 'steel') && !brk('falcon', 'steel') && !brk('porcupine', 'steel') && !brk('skunk', 'steel'), 'only the grizzly one-shots steel');
+
+  // 9. look-ahead copies must not disturb the real game's randomness; the CEO cannot be one-shot
+  const r9 = await p.evaluate(() => {
+    const L = WF.Levels.CAMPAIGN[10]; const g = new WF.Game(L, {}); const a = g.clone(); a.rand(); a.rand();
+    const g2 = new WF.Game(L, {}); const same = g.rand() === g2.rand();
+    const maxHit = WF.WILDLIFE.grizzly.mass * 1125 * WF.C.ENEMY_DMG;
+    return { same, maxHit, ceo: WF.ENEMIES.ceo.hp };
+  });
+  check(r9.same, 'cloning a game does not advance the original\'s random numbers');
+  check(r9.maxHit < r9.ceo, 'no single animal one-shots the CEO (' + Math.round(r9.maxHit) + ' < ' + r9.ceo + ')');
+
+  // 10. a hard hit on a sleeping block carries through (collapses do not stall)
+  const r10 = await p.evaluate(() => {
+    const g = new WF.Game({ id: 's', blocks: [{ x: 900, y: 540, w: 24, h: 120, mat: 'wood' }, { x: 840, y: 540, w: 24, h: 120, mat: 'wood' }], enemies: [{ x: 1500, y: 560, kind: 'surveyor' }], ammo: ['beaver'], stars: [1, 2, 3] }, {});
+    const hit = g.blocks[1], sleeper = g.blocks[0]; hit.sleeping = false; hit.vx = 400; // sleeper stays asleep until contact
+    for (let i = 0; i < 40; i++) g.step(1 / 60);
+    return { sleeperMoved: Math.abs(sleeper.x - 900) + Math.abs(sleeper.angle) * 100 };
+  });
+  check(r10.sleeperMoved > 2, 'a sleeping block hit by a moving one moves (' + r10.sleeperMoved.toFixed(1) + ')');
+
+  // 11. falcon keeps its direction, skunk is spent, quills pierce per block
+  const r11 = await p.evaluate(() => {
+    const mk = kind => { const g = new WF.Game(WF.Levels.CAMPAIGN[0], {}); g.queue = [kind]; g.loadNext(); g.launch(50, -50); return g; };
+    const f = mk('falcon'); f.projectiles[0].vx = -300; f.tap();
+    const s = mk('skunk'); s.projectiles[0].vx = 600; s.projectiles[0].vy = -100; s.tap();
+    const q = new WF.Game({ id: 'q', blocks: [{ x: 700, y: 520, w: 20, h: 100, mat: 'wood' }, { x: 760, y: 520, w: 20, h: 100, mat: 'wood' }, { x: 820, y: 520, w: 20, h: 100, mat: 'wood' }], enemies: [{ x: 1500, y: 560, kind: 'surveyor' }], ammo: ['porcupine'], stars: [1, 2, 3] }, {});
+    q.projectiles.push({ kind: 'porcupine', x: 650, y: 520, vx: 700, vy: 0, radius: 8, mass: 1.05, age: 0, rot: 0, isQuill: true, abilityUsed: true, spent: false, pierceLeft: 2 });
+    let passed = 0; for (let i = 0; i < 40; i++) { q.step(1 / 60); }
+    const hpGone = q.blocks.filter(b => b.hp <= 25).length;
+    return { fvx: f.projectiles[0].vx, svx: s.projectiles[0].vx, hpGone };
+  });
+  check(r11.fvx < 0, 'falcon dive keeps its sideways direction (vx ' + Math.round(r11.fvx) + ')');
+  check(r11.svx < 300, 'skunk is spent by its blast (vx ' + Math.round(r11.svx) + ')');
+  check(r11.hpGone === 2, 'a quill pierces exactly two blocks (' + r11.hpGone + ')');
+
+  // 12. generated sites: materials match the lineup, bosses appear, daily fixed, ids replay
+  const r12 = await p.evaluate(() => {
+    const out = { badMat: 0, noBoss: 0, bosses: 0, dailyBad: 0, idOk: true, trim: null };
+    const pools = [['beaver'], ['beaver', 'falcon'], ['beaver', 'falcon', 'porcupine'], ['beaver', 'falcon', 'porcupine', 'turtle']];
+    for (let n = 1; n <= 80; n++) for (const pool of pools) {
+      const L = WF.Levels.endlessSite(n, pool);
+      const hasC = pool.includes('turtle') || pool.includes('grizzly'), hasS = pool.includes('grizzly');
+      if (L.blocks.some(b => (b.mat === 'concrete' && !hasC) || (b.mat === 'steel' && !hasS))) out.badMat++;
+    }
+    for (let n = 5; n <= 200; n += 5) { const L = WF.Levels.endlessSite(n, null); out.bosses++; if (!L.enemies.some(e => e.kind === 'ceo')) out.noBoss++; }
+    for (let d = 0; d < 120; d++) { const L = WF.Levels.dailySite(new Date(Date.UTC(2027, 0, 1 + d))); if (L.blocks.some(b => b.mat === 'steel') || L.ammo.some(a => !WF.Levels.DAILY_POOL.includes(a))) out.dailyBad++; }
+    const id = 'D20261207', L1 = WF.Levels.getLevel(id), L2 = WF.Levels.dailySite(new Date(Date.UTC(2026, 11, 7)));
+    out.idOk = L1.id === id && JSON.stringify(L1.blocks) === JSON.stringify(L2.blocks);
+    out.trim = WF.Levels.trimAmmo(['porcupine', 'falcon', 'turtle', 'skunk', 'grizzly', 'skunk', 'grizzly'], 2).join(',');
+    return out;
+  });
+  check(r12.badMat === 0, 'generated sites only use materials the lineup can answer');
+  check(r12.noBoss === 0, `every scheduled boss site has a CEO (${r12.bosses} checked)`);
+  check(r12.dailyBad === 0, 'daily sites use only the fixed four animals and no steel');
+  check(r12.idOk, 'a daily id replays that day\'s site, not today\'s');
+  check(r12.trim === 'porcupine,falcon,turtle,skunk,grizzly' || r12.trim === 'porcupine,falcon,turtle,skunk,grizzly,', 'ammo trimming removes repeats first and keeps every distinct animal (' + r12.trim + ')');
+
+  // 13. unlocking an animal needs its site cleared, not just the card
+  const r13 = await p.evaluate(() => {
+    WF.Save.reset(); WF.Save.data.seenIntro.grizzly = true; WF.Save.data.seenIntro.turtle = true; WF.Save.write();
+    const before = WF.Save.unlockedAnimals().join(',');
+    const lvl = WF.Levels.CAMPAIGN.find(l => l.intro === 'turtle'); WF.Save.record(lvl, { won: true, stars: 1, score: 1000 });
+    return { before, after: WF.Save.unlockedAnimals().join(','), daily: WF.Save.dailyUnlocked() };
+  });
+  check(r13.before === 'beaver' && r13.after.includes('turtle') && !r13.after.includes('grizzly'), 'animals unlock when their site is cleared (' + r13.after + ')');
+  check(r13.daily, 'daily unlocks once site 3-1 is cleared');
+
+  // 14. pausing mid-drag drops the drag; a resting finger does not block the ability
+  const r14 = await p.evaluate(() => {
+    WF.App.startLevel(WF.Levels.CAMPAIGN[0]); const g = WF.App.game;
+    g.startDrag(WF.C.SLING_X, WF.C.SLING_Y); g.moveDrag(WF.C.SLING_X - 80, WF.C.SLING_Y + 30);
+    return { dragging: g.dragging };
+  });
+  await p.keyboard.press('KeyP'); await p.waitForTimeout(100);
+  const r14b = await p.evaluate(() => ({ dragging: WF.App.game.dragging, shots: WF.App.game.shotsFired }));
+  await p.keyboard.press('KeyP'); await p.waitForTimeout(100);
+  check(r14.dragging && !r14b.dragging && r14b.shots === 0, 'pausing mid-drag cancels the drag without firing');
+
   check(errs.length === 0, 'no page errors: ' + errs.join(' | '));
   await br.close(); server.close();
   console.log(fails.length ? '\n' + fails.length + ' FAILED' : '\nALL PASSED');

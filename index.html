@@ -23,6 +23,7 @@
   <div id="hud" class="hidden">
     <div class="hud-group">
       <button id="btn-pause" class="btn icon" aria-label="Pause">⏸</button>
+      <button id="btn-mute" class="btn icon" aria-label="Sound on or off">🔊</button>
       <button id="btn-restart" class="btn icon" aria-label="Restart level">↻</button>
       <button id="btn-scout" class="btn" aria-label="Toggle overview camera">🔭 <span class="lbl">Scout</span></button>
     </div>
@@ -111,6 +112,7 @@
       <div class="row">
         <button id="btn-result-menu" class="btn">🗺️ Sites</button>
         <button id="btn-result-retry" class="btn">↻ Retry</button>
+        <button id="btn-result-share" class="btn hidden">📋 Copy result</button>
         <button id="btn-result-next" class="btn primary">Next ➜</button>
       </div>
     </div>
@@ -153,11 +155,12 @@
         <li><strong>Spare animals score.</strong> Each animal you don't need is worth 3,000 points toward 3 stars.</li>
       </ol>
       <div id="roster" class="roster"></div>
-      <p class="muted small-text">Keys: Space = special move, R = restart, P or Esc = pause. Drag empty sky to look around.</p>
+      <p class="muted small-text">Keys: Space = special move, R = restart, P or Esc = pause. Between shots, drag empty sky to look around, or use Scout to see the whole site.</p>
       <button class="btn big primary" data-close="overlay-help">Got it</button>
     </div>
   </div>
 
+  <div id="toast" class="hidden" role="status"></div>
   <div id="rotate" class="hidden"><div>📱↻<p>Turn your phone sideways to continue</p><p class="sub">Your game is paused.</p><button id="btn-rotate-exit" class="btn">Leave site</button></div></div>
 </div>
 

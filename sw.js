@@ -1,5 +1,5 @@
 /* Wild Fury — offline cache. Bump VERSION whenever any file changes. */
-const VERSION = 'wild-fury-v3';
+const VERSION = 'wild-fury-v4';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/data.js', 'js/levels.js', 'js/game.js', 'js/save.js', 'js/audio.js', 'js/render.js', 'js/app.js',

@@ -76,14 +76,6 @@
     return -vn;
   }
 
-  function mulberry32(seed) {
-    return function () {
-      let t = (seed += 0x6D2B79F5);
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
   function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
   class Game {
@@ -91,7 +83,7 @@
     constructor(level, hooks) {
       this.level = level;
       this.hooks = hooks || {};
-      this.rng = mulberry32(hashStr(String(level.id)) + 12345); // gameplay randomness only; effects use Math.random
+      this.rngState = hashStr(String(level.id)) + 12345; // gameplay randomness only (kept as plain state so clone() copies it); effects use Math.random
       this.score = 0;
       this.time = 0;
       this.ended = false;
@@ -140,11 +132,23 @@
       g.hooks = {};
       const cp = a => a.map(o => Object.assign({}, o));
       g.blocks = cp(this.blocks); g.enemies = cp(this.enemies); g.projectiles = cp(this.projectiles);
+      g.projectiles.forEach(p => { if (p.pierced) p.pierced = p.pierced.slice(); });
       g.pending = cp(this.pending); g.queue = this.queue.slice();
       g.bird = this.bird ? Object.assign({}, this.bird) : null;
       g.particles = []; g.floatTexts = []; g.rings = []; g.trail = []; g.lastTrail = [];
       g.drag = Object.assign({}, this.drag);
       return g;
+    }
+
+    rand() {
+      let t = (this.rngState += 0x6D2B79F5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    sleepAll() {
+      this.blocks.forEach(b => { if (!b.fixed) { b.sleeping = true; b.vx = 0; b.vy = 0; b.omega = 0; } });
+      this.enemies.forEach(e => { e.sleeping = true; e.vx = 0; e.vy = 0; });
     }
 
     sfx(name, arg) { if (this.hooks.sfx) this.hooks.sfx(name, arg); }
@@ -218,7 +222,7 @@
         p.vx = p.vx / spd * 980; p.vy = p.vy / spd * 980 * 0.55;
         this.burst(p.x, p.y, '#d97706', 14);
       } else if (p.kind === 'falcon') {
-        p.vx = Math.max(240, Math.min(480, p.vx * 0.55)); p.vy = 920;
+        p.vx = (p.vx < 0 ? -1 : 1) * Math.max(240, Math.min(480, Math.abs(p.vx) * 0.55)); p.vy = 920;
         this.burst(p.x, p.y, '#38bdf8', 16);
       } else if (p.kind === 'porcupine') {
         [-0.24, 0, 0.24].forEach(a => {
@@ -234,6 +238,7 @@
         this.burst(p.x, p.y, '#22c55e', 16);
       } else if (p.kind === 'skunk') {
         this.explode(p.x, p.y, 175, 165, '#4ade80', 'PEW!!', 'skunk');
+        p.vx *= 0.25; p.vy = Math.max(p.vy, 0) * 0.5; // the skunk is spent: it drops where it burst instead of flying on
       } else if (p.kind === 'grizzly') {
         this.explode(p.x, p.y, 145, 135, '#f59e0b', 'ROAR!!', 'grizzly');
         p.vy = Math.max(p.vy, 720);
@@ -252,7 +257,7 @@
         const dx = b.x - ex, dy = b.y - ey, dist = Math.hypot(dx, dy);
         if (dist >= radius) return;
         const f = 1 - dist / radius, nx = dist > 1 ? dx / dist : 0, ny = dist > 1 ? dy / dist : -1;
-        b.vx += nx * 580 * f; b.vy += (ny * 580 - 160) * f; b.omega += (this.rng() - 0.5) * 8 * f;
+        b.vx += nx * 580 * f; b.vy += (ny * 580 - 160) * f; b.omega += (this.rand() - 0.5) * 8 * f;
         this.damageBlock(b, dmg * f, attacker);
       });
       this.enemies.forEach(e => {
@@ -378,6 +383,9 @@
               if (Math.abs(a.x - b.x) > reach || Math.abs(a.y - b.y) > reach) continue;
               const col = satOBB(a, b);
               if (!col) continue;
+              if ((a.sleeping || b.sleeping) && Math.hypot(a.vx - b.vx, a.vy - b.vy) > 40) {
+                a.sleeping = false; a.sleepT = 0; b.sleeping = false; b.sleepT = 0; // wake first so the sleeper takes the impulse
+              }
               if (iter === 0) {
                 const aim = im(a), bim = im(b), sum = aim + bim;
                 if (sum > 0) {
@@ -445,8 +453,9 @@
           if (dist >= p.radius) continue;
           if (!b.fixed) { b.sleeping = false; b.sleepT = 0; this.wakeNear(b.x, b.y, 140); }
           const rvx = p.vx - b.vx, rvy = p.vy - b.vy, impact = Math.hypot(rvx, rvy);
+          if (p.isQuill && p.pierced && p.pierced.indexOf(b.id) >= 0) continue; // already passed through this block
           if (p.isQuill && p.pierceLeft > 0 && (b.mat === 'wood' || b.mat === 'glass')) {
-            p.pierceLeft--;
+            p.pierceLeft--; (p.pierced = p.pierced || []).push(b.id);
             this.sfx('hit', b.mat);
             this.damageBlock(b, 55, 'porcupine');
             this.burst(p.x, p.y, WF.MATERIALS[b.mat].color, 7, b.mat);
@@ -471,7 +480,7 @@
           if (impact > 75) {
             p.spent = true;
             this.sfx('hit', b.mat);
-            this.damageBlock(b, impact * p.mass * 0.09, p.kind);
+            this.damageBlock(b, impact * p.mass * C.BLOCK_DMG, p.kind);
             this.burst(p.x - nx * p.radius, p.y - ny * p.radius, WF.MATERIALS[b.mat].color, 5, b.mat);
             if (this.hooks.shake && !p.isQuill) this.hooks.shake(Math.min(6, impact * p.mass / 500));
           }
@@ -489,7 +498,7 @@
           const impact = Math.hypot(p.vx - e.vx, p.vy - e.vy);
           e.vx += p.vx * 0.45; e.vy += p.vy * 0.45;
           p.vx *= 0.65; p.vy *= 0.65;
-          if (impact > 60) { p.spent = true; this.damageEnemy(e, impact * p.mass * 0.1); }
+          if (impact > 60) { p.spent = true; this.damageEnemy(e, impact * p.mass * C.ENEMY_DMG); }
         }
         if (p.age > 8 || p.x > C.WORLD_W + 200 || p.x < -200) ps.splice(i, 1);
       }
@@ -577,9 +586,10 @@
         || this.pending.length > 0
         || this.blocks.some(b => !b.sleeping && !b.fixed) // anything still tumbling or rotating counts as moving
         || this.enemies.some(e => !e.sleeping);
-      if (!this.bird && (!moving || this.shotTimer > 7)) {
+      if (!this.bird && (!moving || this.shotTimer > 14)) {
         this.settleTimer += dt;
-        if (this.settleTimer > 0.8 || this.shotTimer > 7.5) {
+        if (this.settleTimer > 0.8 || this.shotTimer > 15) {
+          if (moving) this.sleepAll(); // safety cap reached: freeze what is left, judge the scene as it stands
           this.projectiles = [];
           this.settleTimer = 0;
           if (this.queue.length) this.loadNext(); else this.finish(false);

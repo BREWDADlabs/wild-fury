@@ -247,7 +247,19 @@
 
   // Per-level tuning from the look-ahead bot (tests/solve.js): [animals trimmed from the lineup, bot's score].
   // 3 stars needs about 80 percent of the bot's score, 2 stars about 55 percent.
-  const TUNE = {"1-1": [0, 8128], "1-2": [0, 9195], "1-3": [0, 10143], "1-4": [0, 10483], "1-5": [0, 13927], "1-6": [0, 16916], "2-1": [0, 8140], "2-2": [0, 10823], "2-3": [0, 17367], "2-4": [0, 13595], "2-5": [1, 18856], "2-6": [1, 15544], "3-1": [0, 7072], "3-2": [0, 13803], "3-3": [0, 12849], "3-4": [1, 19273], "3-5": [0, 13744], "3-6": [0, 18376], "4-1": [0, 9207], "4-2": [0, 16450], "4-3": [0, 10745], "4-4": [1, 17839], "4-5": [0, 12888], "4-6": [1, 21458], "5-1": [0, 10164], "5-2": [0, 16750], "5-3": [1, 22863], "5-4": [0, 16539], "5-5": [2, 25231], "5-6": [2, 28755], "6-1": [1, 17067], "6-2": [0, 19042], "6-3": [1, 17647], "6-4": [2, 25660], "6-5": [2, 28795], "6-6": [2, 32046]};
+  const TUNE = {"1-1": [0, 8193], "1-2": [0, 9465], "1-3": [0, 9947], "1-4": [0, 7476], "1-5": [0, 13888], "1-6": [0, 16798], "2-1": [0, 8034], "2-2": [0, 10835], "2-3": [0, 16897], "2-4": [0, 11140], "2-5": [1, 18733], "2-6": [0, 18772], "3-1": [0, 7848], "3-2": [0, 11070], "3-3": [0, 12180], "3-4": [1, 18622], "3-5": [0, 13207], "3-6": [0, 17859], "4-1": [0, 8715], "4-2": [0, 15752], "4-3": [0, 8767], "4-4": [1, 17527], "4-5": [0, 10085], "4-6": [2, 21496], "5-1": [0, 8908], "5-2": [0, 17089], "5-3": [0, 24233], "5-4": [0, 13244], "5-5": [2, 21662], "5-6": [2, 28516], "6-1": [1, 16198], "6-2": [1, 13480], "6-3": [0, 20209], "6-4": [2, 25366], "6-5": [1, 28145], "6-6": [2, 29477]};
+
+  /* Removes n animals from a lineup: repeats first (earliest copy of the most common animal), then the weakest. */
+  function trimAmmo(ammo, n) {
+    const a = ammo.slice(), weak = ['beaver', 'porcupine', 'skunk', 'falcon', 'turtle', 'grizzly'];
+    for (let k = 0; k < n && a.length > 3; k++) {
+      const cnt = {};
+      a.forEach(x => { cnt[x] = (cnt[x] || 0) + 1; });
+      const dups = Object.keys(cnt).filter(x => cnt[x] > 1).sort((x, y) => cnt[y] - cnt[x] || weak.indexOf(x) - weak.indexOf(y));
+      a.splice(dups.length ? a.indexOf(dups[0]) : a.indexOf(weak.find(w => a.includes(w))), 1);
+    }
+    return a;
+  }
 
   const CAMPAIGN = [];
   W.forEach((levels, wi) => {
@@ -261,7 +273,7 @@
       }, L[4] || {}));
       const tn = TUNE[lvl.id];
       if (tn) {
-        if (tn[0]) lvl.ammo = lvl.ammo.slice(0, lvl.ammo.length - tn[0]);
+        if (tn[0]) lvl.ammo = trimAmmo(lvl.ammo, tn[0]);
         const r500 = v => Math.round(v / 500) * 500;
         lvl.stars = [0, r500(tn[1] * 0.55), r500(tn[1] * 0.8)];
       }
@@ -297,8 +309,11 @@
     const rng = mulberry32(seed);
     const pick = arr => arr[Math.floor(rng() * arr.length)];
     const b = new Builder();
-    const mats = d < 0.3 ? ['w', 'g', 'w', 'c', 'g'] : d < 0.65 ? ['w', 'g', 'c', 'c', 's'] : ['g', 'c', 'c', 's', 's'];
-    const strong = d < 0.3 ? ['w', 'c'] : ['c', 's'];
+    // Only use a material the lineup can answer: concrete needs the turtle or grizzly, steel needs the grizzly.
+    const okMat = c => c === 'w' || c === 'g' || (c === 'c' && (pool.includes('turtle') || pool.includes('grizzly'))) || (c === 's' && pool.includes('grizzly'));
+    const filt = arr => { const r = arr.filter(okMat); return r.length ? r : ['w']; };
+    const mats = filt(d < 0.3 ? ['w', 'g', 'w', 'c', 'g'] : d < 0.65 ? ['w', 'g', 'c', 'c', 's'] : ['g', 'c', 'c', 's', 's']);
+    const strong = filt(d < 0.3 ? ['w', 'c'] : ['c', 's']);
     const foes = d < 0.3 ? ['sv', 'sa', 'sa', 'fo'] : d < 0.65 ? ['sv', 'sa', 'fo', 'ar'] : ['sa', 'fo', 'ar', 'ar'];
     const maxFloors = d < 0.3 ? 2 : d < 0.65 ? 3 : 4;
 
@@ -322,11 +337,13 @@
       const maxHere = (base < G || w < 150) ? Math.min(2, maxFloors) : maxFloors;
       const floors = 1 + Math.floor(rng() * maxHere);
       const spec = [];
+      let bossFloor = -1; // highest floor whose pillars leave room for the CEO (radius 29)
+      for (let f = floors - 1; f >= 0 && bossFloor < 0; f--) if ((w - f * 14) * 0.42 - 11 >= 30) bossFloor = f;
       for (let f = 0; f < floors; f++) {
         const loadBearing = f < floors - 1;
-        const pm = loadBearing ? (floors >= 3 && f === 0 ? pick(['c', 's']) : pick(strong.concat('c'))) : pick(mats);
+        const pm = loadBearing ? (floors >= 3 && f === 0 ? pick(filt(['c', 's'])) : pick(filt(strong.concat('c')))) : pick(mats);
         let foe = pick(foes);
-        if (!bossPlaced && f === floors - 1 && w >= 150) { foe = 'ce'; bossPlaced = true; }
+        if (!bossPlaced && f === bossFloor) { foe = 'ce'; bossPlaced = true; }
         spec.push([pm, pick(mats), foe]);
       }
       const top = b.tower(x, spec, { w, base });
@@ -368,18 +385,21 @@
     return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
   }
 
+  // The Daily is the same for every player, so it only uses animals every player has met by the time it unlocks (site 3-1).
+  const DAILY_POOL = ['beaver', 'falcon', 'porcupine', 'turtle'];
+
   function dailySite(date) {
     const key = dailyKey(date);
-    const L = generate(key * 31 + 7, 0.55, WF.ANIMAL_ORDER, { id: 'D' + key, daily: key, boss: key % 3 === 0 });
+    const L = generate(key * 31 + 7, 0.55, DAILY_POOL, { id: 'D' + key, daily: key, boss: key % 3 === 0 });
     L.title = 'Daily Site: ' + L.title;
     return L;
   }
 
   function getLevel(id) {
     if (id[0] === 'E') return endlessSite(parseInt(id.slice(1), 10), null);
-    if (id[0] === 'D') return dailySite();
+    if (id[0] === 'D') { const k = parseInt(id.slice(1), 10); return dailySite(Number.isFinite(k) ? new Date(Date.UTC(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100)) : undefined); }
     return CAMPAIGN.find(l => l.id === id);
   }
 
-  WF.Levels = { scoreCeiling, CAMPAIGN, Builder, generate, endlessSite, dailySite, dailyKey, getLevel, autoStars };
+  WF.Levels = { trimAmmo, DAILY_POOL, scoreCeiling, CAMPAIGN, Builder, generate, endlessSite, dailySite, dailyKey, getLevel, autoStars };
 })();

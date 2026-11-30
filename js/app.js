@@ -18,6 +18,7 @@
   let pointer = null;       // { id, kind: 'sling' | 'pan', lastX }
   let currentWorld = 1;
   let hintTimer = 0;
+  let shareText = '';
   let rotating = false, lastRec = null, lastPrevBest = 0;
   const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const view = { scale: 1, camX: 0, offsetY: 0, viewW: 1150, dpr: 1, shakeX: 0, shakeY: 0 };
@@ -82,8 +83,9 @@
   // ----------------------------------------------------------------- input
   canvas.addEventListener('pointerdown', e => {
     Audio.unlock();
-    if (mode !== 'play' || paused || !game || game.ended || pointer) return;
-    if (game.flying()) { doTap(); return; }
+    if (mode !== 'play' || paused || !game || game.ended) return;
+    if (game.flying()) { doTap(); return; } // works even while another finger is down
+    if (pointer) return;
     const w = toWorld(e.clientX, e.clientY);
     if (game.startDrag(w.x, w.y)) {
       pointer = { id: e.pointerId, kind: 'sling' };
@@ -133,16 +135,14 @@
   function starStr(n) { return '<span class="stars">' + '★'.repeat(n) + '<span class="dim">' + '★'.repeat(3 - n) + '</span></span>'; }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
-  function extrasUnlocked() { return Save.starsOf('1-6') > 0; }
   function refreshTitle() {
     $('title-stars').textContent = Save.campaignStars();
     $('title-stars-max').textContent = Levels.CAMPAIGN.length * 3;
-    const open = extrasUnlocked();
-    $('btn-daily').disabled = !open; $('btn-endless').disabled = !open;
-    if (!open) { $('daily-sub').textContent = 'Clear Whispering Pines to unlock'; $('endless-sub').textContent = 'Clear Whispering Pines to unlock'; return; }
-    const today = Save.data.daily[Levels.dailyKey()], streak = Save.dailyStreak();
-    $('daily-sub').textContent = (today ? 'Today: ' + today.score.toLocaleString() + ' pts' : 'New site today') + (streak > 1 ? ' · ' + streak + '-day streak' : '');
-    $('endless-sub').textContent = 'Site ' + Save.data.endless.site + (Save.endlessCleared() ? ' · ' + Save.endlessCleared() + ' cleared' : '');
+    const dOpen = Save.dailyUnlocked(), eOpen = Save.endlessUnlocked();
+    $('btn-daily').disabled = !dOpen; $('btn-endless').disabled = !eOpen;
+    const today = Save.data.daily[Levels.dailyKey()], streak = Save.dailyStreak(), cleared = Save.endlessCleared();
+    $('daily-sub').textContent = !dOpen ? 'Clear site 3-1 to unlock' : (today ? 'Today: ' + today.score.toLocaleString() + ' pts' : 'New site today') + (streak > 1 ? ' · ' + streak + '-day streak' : '');
+    $('endless-sub').textContent = !eOpen ? 'Clear Whispering Pines to unlock' : 'Site ' + Save.data.endless.site + (cleared ? ' · ' + cleared + ' cleared' : '');
   }
   function refreshWorlds() {
     const total = Save.campaignStars();
@@ -173,7 +173,7 @@
       const card = document.createElement('button');
       card.className = 'card level' + (open ? '' : ' locked');
       card.innerHTML = `<div class="num">${open ? l.index : '🔒'}</div><h3>${esc(l.title)}</h3>
-        ${open ? starStr(s) : ''}<div class="foot">${best ? best.toLocaleString() + ' pts' : open ? (l.intro ? '<span class="badge">NEW ANIMAL</span>' : 'Not cleared') : 'Clear site ' + (l.index - 1)}</div>`;
+        ${open ? starStr(s) : ''}<div class="foot">${open ? (best ? best.toLocaleString() + ' pts' : (l.intro ? '<span class="badge">NEW ANIMAL</span>' : 'Not cleared')) + '<br>3 stars at ' + l.stars[2].toLocaleString() : 'Clear site ' + (l.index - 1)}</div>`;
       if (open) card.addEventListener('click', () => { Audio.sfx('click'); startLevel(l); });
       else card.setAttribute('aria-disabled', 'true');
       grid.appendChild(card);
@@ -200,6 +200,7 @@
   function syncToggles() {
     document.querySelectorAll('[data-setting]').forEach(b => b.classList.toggle('off', !Save.data.settings[b.dataset.setting]));
     Audio.setSfx(Save.data.settings.sfx); Audio.setMusic(Save.data.settings.music);
+    $('btn-mute').textContent = Save.data.settings.sfx || Save.data.settings.music ? '🔊' : '🔇';
   }
   document.querySelectorAll('[data-setting]').forEach(b => b.addEventListener('click', () => {
     Audio.unlock();
@@ -227,16 +228,17 @@
   function hideHint() { $('hint').classList.add('hidden'); hintTimer = 0; hud.hint = ''; }
   function fadeBanner() { $('banner').classList.add('fade'); }
 
+  function buzz(ms) { try { if (Save.data.settings.sfx && !reduceMotion && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* unsupported */ } }
   function makeGame(lvl) {
     return new WF.Game(lvl, {
-      sfx: (n, a) => Audio.sfx(n, a),
+      sfx: (n, a) => { Audio.sfx(n, a); if (n === 'launch') buzz(10); else if (n === 'explode') buzz(35); },
       shake: a => { if (!reduceMotion) shake = Math.min(14, Math.max(shake, a)); },
       end: r => { lastPrevBest = Save.bestOf(lvl.id); lastRec = Save.record(lvl, r); resultTimer = 0.7; } // saved the moment the result is decided
     });
   }
   function startLevel(lvl) {
     level = lvl;
-    mode = 'play'; paused = false; resultShown = false; resultTimer = 0; acc = 0;
+    mode = 'play'; paused = false; resultShown = false; resultTimer = 0; acc = 0; $('btn-restart').textContent = '↻';
     game = makeGame(lvl);
     camX = 0; panX = null; pointer = null; setScout(false);
     SCREENS.forEach(s => $('screen-' + s).classList.add('hidden'));
@@ -265,7 +267,8 @@
   function setPaused(on) {
     if (mode !== 'play' || resultShown) return;
     paused = on;
-    $('pause-level').textContent = level.world ? 'Site ' + level.id + ' · ' + level.title : level.title;
+    if (on) cancelDrag();
+    $('pause-level').textContent = (level.world ? 'Site ' + level.id + ' · ' + level.title : level.title) + ' · 3 stars at ' + level.stars[2].toLocaleString();
     $('overlay-pause').classList.toggle('hidden', !on);
   }
   function showIntro(kind) {
@@ -301,6 +304,7 @@
     $('result-score').textContent = r.score.toLocaleString();
     $('result-extra').textContent = '';
     const nextBtn = $('btn-result-next');
+    shareText = ''; $('btn-result-share').textContent = '📋 Copy result';
     if (r.won) {
       title.textContent = 'PERMIT REVOKED!'; title.style.color = 'var(--green)';
       $('result-sub').textContent = 'Wildlife reclaimed “' + level.title + '”.';
@@ -313,6 +317,7 @@
       if (rec.newWorld) extra.push('World unlocked: ' + rec.newWorld.name + '!');
       if (level.world && level.world < 6 && !Save.worldUnlocked(level.world + 1)) { const need = WF.WORLDS[level.world].starsNeeded - Save.campaignStars(); if (need > 0) extra.push(need + ' more star' + (need > 1 ? 's' : '') + ' to open ' + WF.WORLDS[level.world].name + '.'); }
       if (level.id === '1-6' && prevBest === 0) extra.push('Daily Site and Endless Sites unlocked!');
+      if (level.daily) { const st = '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars); shareText = 'Wild Fury Daily ' + level.daily + ': ' + st + ' ' + r.score.toLocaleString() + ' pts · ' + Save.dailyStreak() + '-day streak'; }
       if (level.daily) extra.push('Daily streak: ' + Save.dailyStreak() + '. A new site arrives at midnight UTC.');
       if (level.id === '6-6') extra.push('The land is wild again. Thank you for playing!');
       $('result-extra').textContent = extra.join(' ');
@@ -327,6 +332,7 @@
       if (level.endless) { nextBtn.classList.remove('hidden'); nextBtn.textContent = 'Skip Site ➜'; nextBtn.onclick = () => { Save.data.endless.site = Math.max(Save.data.endless.site, level.endless + 1); Save.write(); startLevel(Levels.endlessSite(level.endless + 1, Save.unlockedAnimals())); }; }
       else nextBtn.classList.add('hidden');
     }
+    $('btn-result-share').classList.toggle('hidden', !shareText);
     openOverlay('overlay-result');
   }
 
@@ -338,13 +344,29 @@
   $('btn-settings').addEventListener('click', () => { Audio.unlock(); Audio.sfx('click'); resetArmed = false; $('btn-reset').textContent = 'Erase all progress'; $('reset-note').textContent = ''; openOverlay('overlay-settings'); });
   $('btn-pause').addEventListener('click', () => { Audio.sfx('click'); setPaused(true); });
   $('btn-resume').addEventListener('click', () => { Audio.sfx('click'); setPaused(false); });
-  $('btn-restart').addEventListener('click', restart);
+  let restartArm = 0;
+  $('btn-restart').addEventListener('click', () => {
+    const now = performance.now(), btn = $('btn-restart');
+    if (now - restartArm < 2000) { restartArm = 0; btn.textContent = '↻'; restart(); return; }
+    restartArm = now; btn.textContent = 'Again?';
+    setTimeout(() => { if (performance.now() - restartArm >= 1950) { restartArm = 0; btn.textContent = '↻'; } }, 2000);
+  });
   $('btn-pause-restart').addEventListener('click', restart);
   $('btn-pause-exit').addEventListener('click', () => { Audio.sfx('click'); exitToMenu(); });
   $('btn-rotate-exit').addEventListener('click', () => { Audio.sfx('click'); exitToMenu(); });
+  $('btn-mute').addEventListener('click', () => {
+    Audio.unlock();
+    const on = !(Save.data.settings.sfx || Save.data.settings.music);
+    Save.data.settings.sfx = on; Save.data.settings.music = on; Save.writeSettings(); syncToggles();
+  });
   $('btn-scout').addEventListener('click', () => { Audio.sfx('click'); setScout(!scout); panX = null; });
   $('btn-result-menu').addEventListener('click', () => { Audio.sfx('click'); exitToMenu(); });
   $('btn-result-retry').addEventListener('click', restart);
+  $('btn-result-share').addEventListener('click', () => {
+    Audio.sfx('click');
+    const done = () => { $('btn-result-share').textContent = '✓ Copied'; };
+    try { navigator.clipboard.writeText(shareText).then(done, () => window.prompt('Copy your result:', shareText)); } catch (e) { window.prompt('Copy your result:', shareText); }
+  });
 
   // ------------------------------------------------------------------ loop
   function updateHud() {
@@ -395,6 +417,12 @@
     if (!Save.data.helpSeen && Save.campaignStars() === 0) { /* first visit: help is one tap away, do not block */ Save.data.helpSeen = true; Save.write(); }
     requestAnimationFrame(frame);
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      const hadWorker = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadWorker) return;
+        const t = $('toast'); t.textContent = 'New version ready. Tap to reload.'; t.classList.remove('hidden');
+      });
+      $('toast').addEventListener('click', () => location.reload());
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
     }
   }

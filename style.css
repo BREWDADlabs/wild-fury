@@ -151,6 +151,7 @@ html, body {
   text-align: center; font-size: 48px;
 }
 #rotate p { font-size: 17px; font-weight: 800; margin: 12px 0 0; }
+#rotate .sub { font-size: 14px; font-weight: 600; color: var(--muted); margin: 4px 0 16px; }
 
 @media (max-width: 700px), (max-height: 460px) {
   .btn { font-size: 13px; padding: 8px 12px; }

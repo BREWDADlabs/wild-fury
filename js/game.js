@@ -76,11 +76,22 @@
     return -vn;
   }
 
+  function mulberry32(seed) {
+    return function () {
+      let t = (seed += 0x6D2B79F5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
   class Game {
     /* hooks: sfx(name, arg), shake(amount) */
     constructor(level, hooks) {
       this.level = level;
       this.hooks = hooks || {};
+      this.rng = mulberry32(hashStr(String(level.id)) + 12345); // gameplay randomness only; effects use Math.random
       this.score = 0;
       this.time = 0;
       this.ended = false;
@@ -181,6 +192,7 @@
       if (!this.bird || this.ended) return false;
       const p = this.bird;
       p.vx = dx * C.LAUNCH_POWER; p.vy = dy * C.LAUNCH_POWER;
+      p.y = Math.min(p.y, GROUND_Y - p.radius - 1); // a steep pull must not start inside the ground
       this.projectiles.push(p);
       this.bird = null;
       this.settleTimer = 0; this.shotTimer = 0; this.shotsFired++;
@@ -240,7 +252,7 @@
         const dx = b.x - ex, dy = b.y - ey, dist = Math.hypot(dx, dy);
         if (dist >= radius) return;
         const f = 1 - dist / radius, nx = dist > 1 ? dx / dist : 0, ny = dist > 1 ? dy / dist : -1;
-        b.vx += nx * 580 * f; b.vy += (ny * 580 - 160) * f; b.omega += (Math.random() - 0.5) * 8 * f;
+        b.vx += nx * 580 * f; b.vy += (ny * 580 - 160) * f; b.omega += (this.rng() - 0.5) * 8 * f;
         this.damageBlock(b, dmg * f, attacker);
       });
       this.enemies.forEach(e => {
@@ -312,6 +324,7 @@
     // ------------------------------------------------------------- step
     step(dt) {
       this.time += dt;
+      if (this.ended) { this.stepFx(dt); return; } // result is final: nothing may change the score or the developers
       for (let i = this.pending.length - 1; i >= 0; i--) {
         const q = this.pending[i];
         q.t -= dt;
@@ -414,7 +427,7 @@
           const last = this.trail[this.trail.length - 1];
           if (!last || Math.hypot(last.x - p.x, last.y - p.y) > 26) this.trail.push({ x: p.x, y: p.y });
         }
-        if (p.y + p.radius >= GROUND_Y) {
+        if (p.y + p.radius >= GROUND_Y && p.vy >= 0) { // never bounce something that is still travelling upward
           p.y = GROUND_Y - p.radius;
           if (Math.abs(p.vy) > 90) { this.sfx('hit', 'ground'); if (!p.spent) this.burst(p.x, GROUND_Y, '#5a8f3c', 6); }
           p.spent = true;
@@ -561,7 +574,9 @@
       const moving = this.projectiles.some(p => Math.hypot(p.vx, p.vy) > 35)
         || this.blocks.some(b => !b.sleeping && !b.fixed && Math.hypot(b.vx, b.vy) > 45)
         || this.enemies.some(e => !e.sleeping && Math.hypot(e.vx, e.vy) > 45)
-        || this.pending.length > 0;
+        || this.pending.length > 0
+        || this.blocks.some(b => !b.sleeping && !b.fixed) // anything still tumbling or rotating counts as moving
+        || this.enemies.some(e => !e.sleeping);
       if (!this.bird && (!moving || this.shotTimer > 7)) {
         this.settleTimer += dt;
         if (this.settleTimer > 0.8 || this.shotTimer > 7.5) {

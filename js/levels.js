@@ -51,16 +51,21 @@
     plank(x, supportTop, w, m) { return this.box(x, supportTop - 9, w, 18, MAT[m]); }
   }
 
-  function autoStars(blocks, enemies) {
-    let clear = 0;
-    enemies.forEach(e => { clear += WF.ENEMIES[e.kind].score; });
-    blocks.forEach(b => { clear += WF.MATERIALS[b.mat].score * 0.5; });
-    const r = v => Math.round(v / 500) * 500;
-    return [r(clear * 0.8), r(clear * 1.1 + 3000), r(clear * 1.35 + 6000)];
+  /* Highest score a level can possibly give: every developer, every block fully damaged and broken, all but one animal spare. */
+  function scoreCeiling(blocks, enemies, ammoCount) {
+    let c = Math.max(0, ammoCount - 1) * WF.C.UNUSED_BONUS;
+    enemies.forEach(e => { c += WF.ENEMIES[e.kind].score; });
+    blocks.forEach(b => { const m = WF.MATERIALS[b.mat]; if (m.hp !== Infinity) c += m.score + 1.5 * m.hp; });
+    return c;
+  }
+  /* Star targets as a share of that ceiling, so three stars is always reachable. */
+  function autoStars(blocks, enemies, ammoCount) {
+    const c = scoreCeiling(blocks, enemies, ammoCount), r = v => Math.round(v / 500) * 500;
+    return [r(c * 0.3), r(c * 0.5), r(c * 0.68)];
   }
 
   function finish(b, meta) {
-    return Object.assign({ blocks: b.blocks, enemies: b.enemies, stars: autoStars(b.blocks, b.enemies) }, meta);
+    return Object.assign({ blocks: b.blocks, enemies: b.enemies, stars: autoStars(b.blocks, b.enemies, (meta.ammo || []).length) }, meta);
   }
 
   // --------------------------------------------------------------- campaign
@@ -376,5 +381,5 @@
     return CAMPAIGN.find(l => l.id === id);
   }
 
-  WF.Levels = { CAMPAIGN, Builder, generate, endlessSite, dailySite, dailyKey, getLevel, autoStars };
+  WF.Levels = { scoreCeiling, CAMPAIGN, Builder, generate, endlessSite, dailySite, dailyKey, getLevel, autoStars };
 })();

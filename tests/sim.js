@@ -10,7 +10,7 @@ const root = path.join(__dirname, '..');
   p.on('pageerror', e => errs.push(e.message));
   await p.setContent('<html><body></body></html>');
   for (const f of ['data.js', 'levels.js', 'game.js']) await p.addScriptTag({ path: path.join(root, 'js', f) });
-  const EP = +process.argv[2] || 30;
+  const EP = +process.argv.find(a => /^\d+$/.test(a)) || 30;
 
   const geo = await p.evaluate(() => {
     const out = [];
@@ -46,6 +46,8 @@ const root = path.join(__dirname, '..');
     return { count: all.length, out };
   });
   console.log(`geometry+stability on ${geo.count} levels:`, geo.out.length ? '\n' + geo.out.join('\n') : 'all clean');
+  if (geo.out.length) process.exitCode = 1;
+  if (!process.argv.includes('--bot')) { console.log('page errors:', errs); if (errs.length) process.exitCode = 1; await br.close(); return; }
 
   const ids = await p.evaluate(() => WF.Levels.CAMPAIGN.map(l => l.id));
   const extra = ['E1', 'E5', 'E10', 'E20', 'E35', 'E60', 'D'];
@@ -59,13 +61,13 @@ const root = path.join(__dirname, '..');
       for (let ep = 0; ep < EP; ep++) {
         const g = new WF.Game(L, {});
         let t = 0, at = -1, steps = 0;
-        while (!g.ended && steps < 30 * 120) {
+        while (!g.ended && steps < 60 * 120) {
           if (g.bird) {
             const pull = 60 + rnd() * 65, ang = (4 + rnd() * 72) * Math.PI / 180;
-            g.launch(pull * Math.cos(ang), -pull * Math.sin(ang));
+            g.startDrag(WF.C.SLING_X, WF.C.SLING_Y); g.moveDrag(WF.C.SLING_X - pull * Math.cos(ang), WF.C.SLING_Y + pull * Math.sin(ang)); g.release();
             at = rnd() < 0.25 ? -1 : t + 0.3 + rnd() * 1.0;
           }
-          g.step(1 / 30); t += 1 / 30; steps++;
+          g.step(1 / 60); t += 1 / 60; steps++;
           if (at >= 0 && t >= at) { g.tap(); at = -1; }
         }
         if (g.result && g.result.won) { wins++; stars[g.result.stars]++; best = Math.max(best, g.result.score); } else stars[0]++;

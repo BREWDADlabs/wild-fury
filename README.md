@@ -34,8 +34,9 @@ To make it installable on a phone (home-screen icon, works offline), host this f
 
 The tests need Node and Playwright with Chromium.
 
-- `node tests/sim.js` checks every level for overlapping blocks and confirms nothing moves or breaks before the first shot.
-- `node tests/solve.js` runs a look-ahead bot that must win every campaign level and a sample of generated sites. Its scores set the star thresholds (`TUNE` in `js/levels.js`).
+- `node tests/sim.js` checks every level for overlapping blocks and confirms nothing moves or breaks before the first shot. Add `--bot` to also fire random shots at every level. Exits non-zero on any failure.
+- `node tests/regress.js` holds the regression tests for bugs found in review (late losses, steep pulls, lost progress, shared service-worker caches, rotation, daily fairness).
+- `node tests/solve.js` runs a look-ahead bot, using the same drag-and-release path a player has, that must win every campaign level and a sample of generated sites. Its scores set the star thresholds (`TUNE` in `js/levels.js`).
 - `node tests/ui.js` drives the real page: menus, a mouse shot, pause, results, saving, unlocks, phone layout.
 - `node tests/make-icons.js` redraws the app icons.
 

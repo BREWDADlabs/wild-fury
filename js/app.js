@@ -18,6 +18,8 @@
   let pointer = null;       // { id, kind: 'sling' | 'pan', lastX }
   let currentWorld = 1;
   let hintTimer = 0;
+  let rotating = false, lastRec = null, lastPrevBest = 0;
+  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const view = { scale: 1, camX: 0, offsetY: 0, viewW: 1150, dpr: 1, shakeX: 0, shakeY: 0 };
   const hud = { ammo: -1, enemies: -1, score: -1, hint: '' };
 
@@ -28,7 +30,10 @@
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     view.dpr = dpr;
     const portraitPhone = h > w * 1.15 && w < 620;
-    $('rotate').classList.toggle('hidden', !(portraitPhone && mode === 'play'));
+    const showRotate = portraitPhone && mode === 'play';
+    if (showRotate && !rotating) { rotating = true; cancelDrag(); if (!paused && !resultShown) setPaused(true); }
+    if (!showRotate) rotating = false;
+    $('rotate').classList.toggle('hidden', !showRotate);
   }
   function updateView(dt) {
     const w = window.innerWidth, h = window.innerHeight;
@@ -58,11 +63,27 @@
     return { x: (cx - r.left) / view.scale + view.camX, y: (cy - r.top - view.offsetY) / view.scale };
   }
 
+  function cancelDrag() {
+    if (game && game.dragging) {
+      game.dragging = false;
+      if (game.bird) { game.bird.x = C.SLING_X; game.bird.y = C.SLING_Y; }
+      game.drag = { x: C.SLING_X, y: C.SLING_Y };
+    }
+    pointer = null;
+  }
+  function doTap() {
+    if (game && game.tap()) {
+      if ((Save.data.tapHints || 0) < 8) { Save.data.tapHints = (Save.data.tapHints || 0) + 1; Save.write(); }
+      return true;
+    }
+    return false;
+  }
+
   // ----------------------------------------------------------------- input
   canvas.addEventListener('pointerdown', e => {
     Audio.unlock();
     if (mode !== 'play' || paused || !game || game.ended || pointer) return;
-    if (game.flying()) { game.tap(); return; }
+    if (game.flying()) { doTap(); return; }
     const w = toWorld(e.clientX, e.clientY);
     if (game.startDrag(w.x, w.y)) {
       pointer = { id: e.pointerId, kind: 'sling' };
@@ -89,19 +110,14 @@
     if (!pointer || e.pointerId !== pointer.id) return;
     const kind = pointer.kind;
     pointer = null;
-    if (kind === 'sling' && game && game.release()) { hideHint(); fadeBanner(); }
+    if (kind === 'sling' && game && game.release()) { if (!/^Tap/.test(hud.hint || '')) hideHint(); fadeBanner(); }
   }
   canvas.addEventListener('pointerup', pointerEnd);
-  canvas.addEventListener('pointercancel', e => {
-    if (pointer && e.pointerId === pointer.id) {
-      if (pointer.kind === 'sling' && game) { game.dragging = false; if (game.bird) { game.bird.x = C.SLING_X; game.bird.y = C.SLING_Y; } game.drag = { x: C.SLING_X, y: C.SLING_Y }; }
-      pointer = null;
-    }
-  });
+  canvas.addEventListener('pointercancel', e => { if (pointer && e.pointerId === pointer.id) cancelDrag(); });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('keydown', e => {
     if (mode !== 'play') return;
-    if (e.code === 'Space') { e.preventDefault(); if (!paused && game) game.tap(); }
+    if (e.code === 'Space') { e.preventDefault(); if (!paused && game) doTap(); }
     else if (e.code === 'KeyR' && !paused && !resultShown) restart();
     else if (e.code === 'KeyP' || e.code === 'Escape') { if (!resultShown && $('overlay-intro').classList.contains('hidden')) setPaused(!paused); }
   });
@@ -126,7 +142,7 @@
     if (!open) { $('daily-sub').textContent = 'Clear Whispering Pines to unlock'; $('endless-sub').textContent = 'Clear Whispering Pines to unlock'; return; }
     const today = Save.data.daily[Levels.dailyKey()], streak = Save.dailyStreak();
     $('daily-sub').textContent = (today ? 'Today: ' + today.score.toLocaleString() + ' pts' : 'New site today') + (streak > 1 ? ' · ' + streak + '-day streak' : '');
-    $('endless-sub').textContent = 'Site ' + Save.data.endless.site + (Save.data.endless.cleared ? ' · ' + Save.data.endless.cleared + ' cleared' : '');
+    $('endless-sub').textContent = 'Site ' + Save.data.endless.site + (Save.endlessCleared() ? ' · ' + Save.endlessCleared() + ' cleared' : '');
   }
   function refreshWorlds() {
     const total = Save.campaignStars();
@@ -189,7 +205,7 @@
     Audio.unlock();
     const k = b.dataset.setting;
     Save.data.settings[k] = !Save.data.settings[k];
-    Save.write(); syncToggles(); Audio.sfx('click');
+    Save.writeSettings(); syncToggles(); Audio.sfx('click');
   }));
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { Audio.sfx('click'); closeOverlay(b.dataset.close); }));
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { Audio.sfx('click'); showScreen(b.dataset.go); }));
@@ -214,8 +230,8 @@
   function makeGame(lvl) {
     return new WF.Game(lvl, {
       sfx: (n, a) => Audio.sfx(n, a),
-      shake: a => { shake = Math.min(14, Math.max(shake, a)); },
-      end: () => { resultTimer = 0.7; }
+      shake: a => { if (!reduceMotion) shake = Math.min(14, Math.max(shake, a)); },
+      end: r => { lastPrevBest = Save.bestOf(lvl.id); lastRec = Save.record(lvl, r); resultTimer = 0.7; } // saved the moment the result is decided
     });
   }
   function startLevel(lvl) {
@@ -278,8 +294,7 @@
   }
   function showResult() {
     resultShown = true;
-    const r = game.result, prevBest = Save.bestOf(level.id);
-    const rec = Save.record(level, r);
+    const r = game.result, prevBest = lastPrevBest, rec = lastRec || { newBest: false, newWorld: null };
     hideHint();
     const title = $('result-title'), spans = $('result-stars').children;
     for (let i = 0; i < 3; i++) spans[i].classList.remove('on');
@@ -296,6 +311,7 @@
       const extra = [];
       if (rec.newBest && prevBest) extra.push('New best!');
       if (rec.newWorld) extra.push('World unlocked: ' + rec.newWorld.name + '!');
+      if (level.world && level.world < 6 && !Save.worldUnlocked(level.world + 1)) { const need = WF.WORLDS[level.world].starsNeeded - Save.campaignStars(); if (need > 0) extra.push(need + ' more star' + (need > 1 ? 's' : '') + ' to open ' + WF.WORLDS[level.world].name + '.'); }
       if (level.id === '1-6' && prevBest === 0) extra.push('Daily Site and Endless Sites unlocked!');
       if (level.daily) extra.push('Daily streak: ' + Save.dailyStreak() + '. A new site arrives at midnight UTC.');
       if (level.id === '6-6') extra.push('The land is wild again. Thank you for playing!');
@@ -325,6 +341,7 @@
   $('btn-restart').addEventListener('click', restart);
   $('btn-pause-restart').addEventListener('click', restart);
   $('btn-pause-exit').addEventListener('click', () => { Audio.sfx('click'); exitToMenu(); });
+  $('btn-rotate-exit').addEventListener('click', () => { Audio.sfx('click'); exitToMenu(); });
   $('btn-scout').addEventListener('click', () => { Audio.sfx('click'); setScout(!scout); panX = null; });
   $('btn-result-menu').addEventListener('click', () => { Audio.sfx('click'); exitToMenu(); });
   $('btn-result-retry').addEventListener('click', restart);
@@ -348,7 +365,9 @@
         if (n === 4) acc = 0;
         if (resultTimer > 0 && !resultShown) { resultTimer -= dt; if (resultTimer <= 0) showResult(); }
         if (hintTimer > 0) { hintTimer -= dt; if (hintTimer <= 0) hideHint(); }
-        if (hud.hint && hud.hint.indexOf('Tap while flying') === 0 && game.projectiles.some(p => p.abilityUsed && !p.isQuill)) hideHint();
+        const fl = game.flying();
+        if (fl && !hud.hint && (Save.data.tapHints || 0) < 8) showHint('Tap or press Space now: ' + WF.WILDLIFE[fl.kind].ability, 0);
+        else if (!fl && /^Tap/.test(hud.hint || '')) hideHint();
       }
       updateView(dt);
       Render.draw(game, view, time);

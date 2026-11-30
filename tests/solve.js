@@ -19,9 +19,12 @@ const root = path.join(__dirname, '..');
       let seed = 99991 + id.charCodeAt(0) * 31 + id.length;
       const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
       const play = (g, shot) => {
-        g.launch(shot.pull * Math.cos(shot.ang), -shot.pull * Math.sin(shot.ang));
+        // the same path a player takes: grab the slingshot, drag (clamped by the game), release
+        g.startDrag(WF.C.SLING_X, WF.C.SLING_Y);
+        g.moveDrag(WF.C.SLING_X - shot.pull * Math.cos(shot.ang), WF.C.SLING_Y + shot.pull * Math.sin(shot.ang));
+        g.release();
         let t = 0, n = 0;
-        while (!g.ended && !g.bird && n < 30 * 14) { g.step(1 / 30); t += 1 / 30; n++; if (shot.at >= 0 && t >= shot.at) { g.tap(); shot = Object.assign({}, shot, { at: -1 }); } }
+        while (!g.ended && !g.bird && n < 60 * 14) { g.step(1 / 60); t += 1 / 60; n++; if (shot.at >= 0 && t >= shot.at) { g.tap(); shot = Object.assign({}, shot, { at: -1 }); } }
       };
       const value = g => (g.result && g.result.won ? 1e6 + g.score : g.score - g.enemies.reduce((s, e) => s + e.hp * 12, 0) - g.enemies.length * 1500);
       let best = null;
@@ -37,7 +40,7 @@ const root = path.join(__dirname, '..');
           }
           play(g, bs);
         }
-        let n = 0; while (!g.ended && n++ < 600) g.step(1 / 30);
+        let n = 0; while (!g.ended && n++ < 1200) g.step(1 / 60);
         const res = g.result || { won: false, stars: 0, score: g.score };
         if (!best || (res.won && !best.won) || (res.won === best.won && res.score > best.score)) best = Object.assign({ left: res.remaining }, res);
       }
@@ -51,4 +54,5 @@ const root = path.join(__dirname, '..');
   console.log('NOT WON:', rows.filter(r => !r.won).map(r => r.id).join(' ') || 'none');
   console.log('CAL=' + JSON.stringify(Object.fromEntries(rows.filter(r => r.won && /^\d/.test(r.id)).map(r => [r.id, r.score]))));
   await br.close();
+  if (rows.some(r => !r.won)) process.exit(1);
 })();

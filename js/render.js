@@ -335,11 +335,11 @@
   function aim(game) {
     if (!game.dragging || !game.bird) return;
     const vx = (SX - game.drag.x) * C.LAUNCH_POWER, vy = (SY - game.drag.y) * C.LAUNCH_POWER;
-    for (let i = 1; i <= 11; i++) {
-      const t = i * 0.075, px = game.bird.x + vx * t, py = game.bird.y + vy * t + 0.5 * C.GRAVITY * t * t;
+    for (let i = 1; i <= 16; i++) {
+      const t = i * 0.085, px = game.bird.x + vx * t, py = game.bird.y + vy * t + 0.5 * C.GRAVITY * t * t;
       if (py > G) break;
-      ctx.fillStyle = `rgba(255,255,255,${0.9 - i * 0.06})`;
-      circle(px, py, 4.2 - i * 0.2); ctx.fill();
+      ctx.fillStyle = `rgba(255,255,255,${0.9 - i * 0.045})`;
+      circle(px, py, 4.2 - i * 0.14); ctx.fill();
     }
   }
 

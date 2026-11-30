@@ -30,7 +30,7 @@ const root = path.join(__dirname, '..');
         while (!g.ended && g.bird) {
           let bv = -Infinity, bs = null;
           for (let k = 0; k < K; k++) {
-            const shot = { pull: 55 + rnd() * 60, ang: (3 + rnd() * 68) * Math.PI / 180, at: rnd() < 0.2 ? -1 : 0.25 + rnd() * 1.3 };
+            const shot = { pull: 55 + rnd() * 70, ang: (3 + rnd() * 74) * Math.PI / 180, at: rnd() < 0.2 ? -1 : 0.25 + rnd() * 1.3 };
             const c = g.clone(); play(c, shot);
             const v = value(c);
             if (v > bv) { bv = v; bs = shot; }

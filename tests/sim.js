@@ -61,7 +61,7 @@ const root = path.join(__dirname, '..');
         let t = 0, at = -1, steps = 0;
         while (!g.ended && steps < 30 * 120) {
           if (g.bird) {
-            const pull = 60 + rnd() * 55, ang = (4 + rnd() * 62) * Math.PI / 180;
+            const pull = 60 + rnd() * 65, ang = (4 + rnd() * 72) * Math.PI / 180;
             g.launch(pull * Math.cos(ang), -pull * Math.sin(ang));
             at = rnd() < 0.25 ? -1 : t + 0.3 + rnd() * 1.0;
           }

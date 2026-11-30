@@ -162,7 +162,7 @@
       let dx = wx - SX, dy = wy - SY;
       const dist = Math.hypot(dx, dy);
       if (dist > C.MAX_PULL) { dx = dx / dist * C.MAX_PULL; dy = dy / dist * C.MAX_PULL; }
-      if (SY + dy > GROUND_Y - 22) dy = GROUND_Y - 22 - SY;
+      if (SY + dy > GROUND_Y - 6) dy = GROUND_Y - 6 - SY;
       this.drag.x = SX + dx; this.drag.y = SY + dy;
       this.bird.x = this.drag.x; this.bird.y = this.drag.y;
     }
@@ -206,7 +206,7 @@
         p.vx = p.vx / spd * 980; p.vy = p.vy / spd * 980 * 0.55;
         this.burst(p.x, p.y, '#d97706', 14);
       } else if (p.kind === 'falcon') {
-        p.vx = 640; p.vy = 640;
+        p.vx = Math.max(240, Math.min(480, p.vx * 0.55)); p.vy = 920;
         this.burst(p.x, p.y, '#38bdf8', 16);
       } else if (p.kind === 'porcupine') {
         [-0.24, 0, 0.24].forEach(a => {

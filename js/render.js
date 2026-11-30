@@ -1,4 +1,5 @@
-/* Wild Fury — canvas rendering. Everything is drawn in code; there are no image files. */
+/* Wild Fury — canvas rendering. Everything is drawn in code; there are no image files.
+ * Copyright (C) 2026 BREWDad Labs. SPDX-License-Identifier: AGPL-3.0-only */
 (function () {
   'use strict';
   const WF = window.WF;

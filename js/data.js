@@ -1,4 +1,5 @@
-/* Wild Fury — shared constants and definitions */
+/* Wild Fury — shared constants and definitions
+ * Copyright (C) 2026 BREWDad Labs. SPDX-License-Identifier: AGPL-3.0-only */
 (function () {
   'use strict';
   const WF = (window.WF = window.WF || {});

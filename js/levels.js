@@ -1,4 +1,5 @@
-/* Wild Fury — level builder, campaign, generated sites, daily site */
+/* Wild Fury — level builder, campaign, generated sites, daily site
+ * Copyright (C) 2026 BREWDad Labs. SPDX-License-Identifier: AGPL-3.0-only */
 (function () {
   'use strict';
   const WF = window.WF;

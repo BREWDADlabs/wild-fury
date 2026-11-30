@@ -599,8 +599,6 @@
       }
       if (!this.bird) this.shotTimer += dt; else this.shotTimer = 0;
       const moving = this.projectiles.some(p => Math.hypot(p.vx, p.vy) > 35)
-        || this.blocks.some(b => !b.sleeping && !b.fixed && Math.hypot(b.vx, b.vy) > 45)
-        || this.enemies.some(e => !e.sleeping && Math.hypot(e.vx, e.vy) > 45)
         || this.pending.length > 0
         || this.blocks.some(b => !b.sleeping && !b.fixed) // anything still tumbling or rotating counts as moving
         || this.enemies.some(e => !e.sleeping);

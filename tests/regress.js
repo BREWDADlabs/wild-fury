@@ -300,6 +300,18 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   await p.keyboard.press('Escape'); await p.waitForTimeout(100);
   check(f1 === 'btn-resume' && inside && !(await p.isVisible('#overlay-pause')), 'pause dialog takes focus, keeps Tab inside, and Escape closes it');
 
+  // 19. Escape does nothing while the rotate prompt covers the game; armed restart button stays readable
+  await q.setViewportSize({ width: 844, height: 390 }); await q.waitForTimeout(200);
+  await q.evaluate(() => { WF.App.startLevel(WF.Levels.CAMPAIGN[0]); });
+  await q.setViewportSize({ width: 390, height: 844 }); await q.waitForTimeout(300);
+  await q.keyboard.press('Escape'); await q.waitForTimeout(100);
+  check(await q.isVisible('#overlay-pause') && await q.isVisible('#rotate'), 'Escape does not unpause under the rotate prompt');
+  await q.setViewportSize({ width: 844, height: 390 }); await q.waitForTimeout(300);
+  await q.keyboard.press('Escape'); await q.waitForTimeout(100);
+  await q.tap('#btn-restart'); await q.waitForTimeout(100);
+  const fits = await q.evaluate(() => { const b = document.getElementById('btn-restart'); return b.scrollWidth <= b.clientWidth + 1 && b.classList.contains('armed'); });
+  check(fits, 'armed restart button shows its text without clipping');
+
   check(errs.length === 0, 'no page errors: ' + errs.join(' | '));
   await br.close(); server.close();
   console.log(fails.length ? '\n' + fails.length + ' FAILED' : '\nALL PASSED');

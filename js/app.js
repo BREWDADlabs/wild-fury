@@ -131,6 +131,7 @@
     return open.find(el => el.classList.contains('overlay')) || open[0] || null;
   }
   window.addEventListener('keydown', e => {
+    if (!$('rotate').classList.contains('hidden')) return; // the rotate prompt covers everything; leave it alone
     const ov = topOverlay();
     if (ov) { // dialogs and menus: keep Tab inside, Escape closes what can be closed
       if (e.key === 'Tab') {
@@ -295,7 +296,7 @@
   }
   function startLevel(lvl) {
     level = lvl;
-    mode = 'play'; paused = false; resultShown = false; resultTimer = 0; acc = 0; $('btn-restart').textContent = '↻';
+    mode = 'play'; paused = false; resultShown = false; resultTimer = 0; acc = 0; $('btn-restart').textContent = '↻'; $('btn-restart').classList.remove('armed');
     game = makeGame(lvl);
     camX = 0; panX = null; pointer = null; setScout(false);
     SCREENS.forEach(s => $('screen-' + s).classList.add('hidden'));
@@ -405,9 +406,10 @@
   let restartArm = 0;
   $('btn-restart').addEventListener('click', () => {
     const now = performance.now(), btn = $('btn-restart');
-    if (now - restartArm < 2000) { restartArm = 0; btn.textContent = '↻'; restart(); return; }
-    restartArm = now; btn.textContent = 'Again?';
-    setTimeout(() => { if (performance.now() - restartArm >= 1950) { restartArm = 0; btn.textContent = '↻'; } }, 2000);
+    const disarm = () => { restartArm = 0; btn.textContent = '↻'; btn.classList.remove('armed'); btn.setAttribute('aria-label', 'Restart level'); };
+    if (now - restartArm < 2000) { disarm(); restart(); return; }
+    restartArm = now; btn.textContent = 'Again?'; btn.classList.add('armed'); btn.setAttribute('aria-label', 'Tap again to restart');
+    setTimeout(() => { if (performance.now() - restartArm >= 1950) disarm(); }, 2000);
   });
   $('btn-pause-restart').addEventListener('click', restart);
   $('btn-pause-exit').addEventListener('click', () => { Audio.sfx('click'); exitToMenu(); });

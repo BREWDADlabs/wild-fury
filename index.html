@@ -84,9 +84,9 @@
   </section>
 
   <!-- Pause -->
-  <div id="overlay-pause" class="overlay hidden">
+  <div id="overlay-pause" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-pause-title">
     <div class="modal small">
-      <h2>Paused</h2>
+      <h2 id="overlay-pause-title">Paused</h2>
       <p id="pause-level" class="muted"></p>
       <div class="stack">
         <button id="btn-resume" class="btn big primary">▶ Resume</button>
@@ -101,9 +101,9 @@
   </div>
 
   <!-- Result -->
-  <div id="overlay-result" class="overlay hidden">
+  <div id="overlay-result" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
     <div class="modal small">
-      <h2 id="result-title">PERMIT REVOKED!</h2>
+      <h2 id="result-title" aria-live="polite">PERMIT REVOKED!</h2>
       <p id="result-sub" class="muted"></p>
       <div id="result-stars" class="stars-row"><span>★</span><span>★</span><span>★</span></div>
       <div id="result-score" class="result-score">0</div>
@@ -119,7 +119,7 @@
   </div>
 
   <!-- New animal -->
-  <div id="overlay-intro" class="overlay hidden">
+  <div id="overlay-intro" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="intro-name">
     <div class="modal small">
       <p class="eyebrow">New recruit</p>
       <canvas id="intro-canvas" width="280" height="220"></canvas>
@@ -131,9 +131,9 @@
   </div>
 
   <!-- Settings -->
-  <div id="overlay-settings" class="overlay hidden">
+  <div id="overlay-settings" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-settings-title">
     <div class="modal small">
-      <h2>Settings</h2>
+      <h2 id="overlay-settings-title">Settings</h2>
       <div class="toggles col">
         <button class="btn big toggle" data-setting="sfx">🔊 Sound effects</button>
         <button class="btn big toggle" data-setting="music">🎵 Music</button>
@@ -145,9 +145,9 @@
   </div>
 
   <!-- Help -->
-  <div id="overlay-help" class="overlay hidden">
+  <div id="overlay-help" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-help-title">
     <div class="modal">
-      <h2>How to Play</h2>
+      <h2 id="overlay-help-title">How to Play</h2>
       <ol class="howto">
         <li><strong>Pull and release.</strong> Drag the animal back on the slingshot. The dots show its path.</li>
         <li><strong>Tap in mid-air</strong> (or press Space) to use the animal's special move, once per flight.</li>
@@ -155,7 +155,7 @@
         <li><strong>Spare animals score.</strong> Each animal you don't need is worth 3,000 points toward 3 stars.</li>
       </ol>
       <div id="roster" class="roster"></div>
-      <p class="muted small-text">Keys: Space = special move, R = restart, P or Esc = pause. Between shots, drag empty sky to look around, or use Scout to see the whole site.</p>
+      <p class="muted small-text">Keys: arrows aim (up/down angle, left/right power, Shift for fine steps), Enter or Space fires and uses the special move, R = restart, P or Esc = pause. Between shots, drag empty sky to look around, or use Scout to see the whole site.</p>
       <button class="btn big primary" data-close="overlay-help">Got it</button>
     </div>
   </div>

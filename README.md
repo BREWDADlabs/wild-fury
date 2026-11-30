@@ -15,6 +15,7 @@ To make it installable on a phone (home-screen icon, works offline), host this f
 - Daily Site: one generated site per day (UTC), the same for everyone.
 - Endless Sites: generated sites that get harder, built from the animals you have unlocked.
 - Stars, best scores, world gates, pause, settings, and saved progress (in the browser's local storage).
+- Keyboard play: arrow keys aim, Enter or Space fires and uses the special move.
 - All art is drawn in code and all sound and music is synthesized. There are no image or audio files besides the app icons.
 
 ## Files

@@ -338,6 +338,7 @@
       this.stepBlocks(dt);
       this.stepProjectiles(dt);
       this.stepEnemies(dt);
+      this.separateEnemies();
       this.blocks = this.blocks.filter(b => b.hp > 0);
       this.enemies = this.enemies.filter(e => e.hp > 0);
       this.stepFx(dt);
@@ -353,7 +354,7 @@
           b.vy += GRAVITY * sdt;
           b.x += b.vx * sdt; b.y += b.vy * sdt; b.angle += b.omega * sdt;
           b.vx *= 0.999; b.omega *= 0.995;
-          if (b.x < -300 || b.x > C.WORLD_W + 300) b.hp = 0;
+          if (b.x < -300 || b.x > C.WORLD_W + 300) this.damageBlock(b, b.hp + 1);
         }
         for (let iter = 0; iter < 8; iter++) {
           for (let i = 0; i < blocks.length; i++) {
@@ -474,7 +475,8 @@
             p.vx += jImp / p.mass * nx; p.vy += jImp / p.mass * ny;
             if (!b.fixed) {
               b.vx -= jImp * bInv * nx; b.vy -= jImp * bInv * ny;
-              b.omega += (lx * ny - ly * nx) * jImp * b.invInertia * 0.35;
+              const crx = p.x - nx * p.radius - b.x, cry = p.y - ny * p.radius - b.y; // contact point, world space
+              b.omega -= (crx * ny - cry * nx) * jImp * b.invInertia * 0.6; // a high hit tips the top away from the shooter
             }
           }
           if (impact > 75) {
@@ -550,6 +552,22 @@
           e.sleepT += dt;
           if (e.sleepT > 0.45) { e.sleeping = true; e.vx = 0; e.vy = 0; }
         } else e.sleepT = 0;
+      }
+    }
+
+    /* Developers are solid to each other: push overlapping pairs apart. */
+    separateEnemies() {
+      const es = this.enemies;
+      for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++) {
+        const a = es[i], b = es[j];
+        if (a.hp <= 0 || b.hp <= 0 || (a.sleeping && b.sleeping)) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy), min = a.radius + b.radius;
+        if (dist >= min || dist < 0.001) continue;
+        const nx = dx / dist, ny = dy / dist, push = (min - dist) / 2;
+        a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+        const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (rv < 0) { a.vx += nx * rv * 0.5; a.vy += ny * rv * 0.5; b.vx -= nx * rv * 0.5; b.vy -= ny * rv * 0.5; }
+        if (a.sleeping !== b.sleeping && Math.abs(rv) > 30) { a.sleeping = false; b.sleeping = false; a.sleepT = 0; b.sleepT = 0; }
       }
     }
 

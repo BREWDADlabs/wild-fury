@@ -14,8 +14,8 @@ const root = path.join(__dirname, '..');
 
   const geo = await p.evaluate(() => {
     const out = [];
-    const all = WF.Levels.CAMPAIGN.concat([1, 3, 5, 8, 12, 20, 30, 40, 55, 80].map(n => WF.Levels.endlessSite(n)))
-      .concat([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => WF.Levels.dailySite(new Date(Date.UTC(2026, 11, 1 + d)))));
+    const all = WF.Levels.CAMPAIGN.concat(Array.from({ length: 150 }, (_, i) => WF.Levels.endlessSite(i * 2 + 1)).concat([['beaver'], ['beaver', 'falcon'], ['beaver', 'falcon', 'porcupine', 'turtle']].flatMap(pool => Array.from({ length: 40 }, (_, i) => WF.Levels.endlessSite(i * 3 + 2, pool)))))
+      .concat(Array.from({ length: 120 }, (_, d) => WF.Levels.dailySite(new Date(Date.UTC(2026, 11, 1 + d)))));
     all.forEach(L => {
       const bl = L.blocks;
       for (let i = 0; i < bl.length; i++) for (let j = i + 1; j < bl.length; j++) {

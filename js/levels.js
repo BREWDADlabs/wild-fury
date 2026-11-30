@@ -82,8 +82,8 @@
       ['Sunroom With a View (of a Parking Lot)', 'BROCHURE: "Floor-to-ceiling windows overlooking where the pond used to be."', 'fbf',
         b => { const t = b.tower(960, [['w', 'w', 'sv'], ['g', 'g', 'sa']]); b.enemy(960, t, 'sv'); },
         { intro: 'falcon' }],
-      ['Phase Two: The Twin Villas', 'SIGN: "Now selling Phase Two! Phase One sold out to an investment fund."', 'bfbf',
-        b => { b.tower(850, [['w', 'w', 'sv']]); b.tower(1090, [['g', 'w', 'sa']]); b.wall(745, 'w', 70, G, 20); b.enemy(970, G, 'sv'); }],
+      ['Phase Two: The Twin Villas', 'SIGN: "Now selling Phase Two! Phase One sold out to an investment fund."', 'bfbfb',
+        b => { b.tower(850, [['w', 'w', 'sv']]); b.tower(1060, [['g', 'w', 'sa']]); b.enemy(955, G, 'sv'); }],
       ['The Clubhouse', 'NOTICE: "Residents-only clubhouse. Deer will be invoiced."', 'bbff',
         b => { b.tower(960, [['w', 'w', 'sv'], ['g', 'w', 'sa'], ['g', 'w', 'sv']]); }],
       ['Grand Opening Gala', 'RIBBON CUTTING: "Celebrating 40 acres of meadow, now 40 acres of lawn."', 'bfbfb',
@@ -121,37 +121,37 @@
     // ---- World 3: Mallard Marsh Mall (rock ledges, concrete)
     [
       ['Pump It Dry', 'PRESS RELEASE: "Draining this 10,000-year-old marsh for a 400-space parking lot!"', 'ttf',
-        b => { b.tower(860, [['c', 'c', 'sa']]); b.tower(1080, [['c', 'c', 'fo']]); },
-        { intro: 'turtle' }],
-      ['Overlook Terrace', 'BROCHURE: "Elevated dining with views of the wetland (artist\'s impression)."', 'tbpf',
+        b => { b.tower(960, [['c', 'c', 'sa', 'sv']], { w: 200 }); },
+        { intro: 'turtle', hint: 'Lob the turtle high above the roof, then tap to slam straight down.' }],
+      ['Overlook Terrace', 'BROCHURE: "Elevated dining with views of the wetland (artist\'s impression)."', 'ttbpf',
         b => { b.ledge(1010, 520, 260); b.tower(1010, [['w', 'c', 'fo'], ['g', 'w', 'sa']], { base: 520 }); b.wall(800, 'w', 90); b.enemy(850, G, 'sv'); }],
-      ['The Stairway to Retail', 'DIRECTORY: "Level 1: Shoes. Level 2: More shoes. Former level: herons."', 'tfpt',
+      ['The Stairway to Retail', 'DIRECTORY: "Level 1: Shoes. Level 2: More shoes. Former level: herons."', 'tfptb',
         b => {
-          b.ledge(880, 545, 180); b.ledge(1090, 470, 220);
-          b.tower(880, [['c', 'w', 'sa']], { base: 545, w: 130 });
-          b.tower(1090, [['c', 'c', 'fo'], ['g', 'w', 'ar']], { base: 470 });
+          b.ledge(880, 555, 180); b.ledge(1090, 500, 220);
+          b.tower(880, [['c', 'w', 'sa']], { base: 555, w: 130 });
+          b.tower(1090, [['c', 'w', 'fo']], { base: 500 }); b.enemy(1090, 500 - 116, 'sa');
         }],
-      ['Parking Deck B', 'SIGN: "Lost your car? It is where the cattails were."', 'ttfpt',
+      ['Parking Deck B', 'SIGN: "Lost your car? It is where the cattails were."', 'ttfptb',
         b => { b.tower(960, [['c', 'c', 'fo', 'sa'], ['c', 'c', 'sa', 'sv'], ['c', 'c', 'ar']], { w: 200, mid: 2 }); }],
-      ['The Skywalk', 'MEMO: "The pedestrian bridge spans what the brochure calls a water feature."', 'ftpbt',
+      ['The Skywalk', 'MEMO: "The pedestrian bridge spans what the brochure calls a water feature."', 'ftpbtf',
         b => {
-          b.ledge(830, 500, 150); b.ledge(1130, 500, 150);
-          b.plank(980, 500, 190, 'w'); b.enemy(980, 482, 'ar');
-          const t = b.tower(830, [['c', 'w', 'sa']], { base: 500, w: 100 });
-          b.tower(1130, [['c', 'w', 'fo']], { base: 500, w: 100 });
+          b.ledge(830, 540, 150); b.ledge(1130, 540, 150);
+          b.plank(980, 540, 190, 'w'); b.enemy(980, 522, 'sa');
+          const t = b.tower(830, [['c', 'w', 'sa']], { base: 540, w: 100 });
+          b.tower(1130, [['w', 'w', 'fo']], { base: 540, w: 100 });
           b.enemy(830, t, 'sv'); b.tnt(980);
         }],
-      ['Wetland? More Like Strip-Mall Land!', 'GRAND OPENING: "Twelve stores, one drive-thru, and a commemorative duck plaque."', 'tfptb',
+      ['Wetland? More Like Strip-Mall Land!', 'GRAND OPENING: "Twelve stores, one drive-thru, and a commemorative duck plaque."', 'tfptbt',
         b => {
           b.tower(790, [['c', 'c', 'sv']], { w: 130 });
-          const t = b.tower(960, [['c', 'c', 'fo'], ['g', 'w', 'ar']], { w: 150 });
-          b.tower(1130, [['c', 'c', 'sa']], { w: 130 });
+          const t = b.tower(960, [['c', 'c', 'fo'], ['g', 'w', 'sa']], { w: 150 });
+          b.tower(1130, [['c', 'w', 'sa']], { w: 130 });
           b.tnt(960, t);
         }]
     ],
     // ---- World 4: Greenwash Heights (steel, crane platforms)
     [
-      ['The Sales Pavilion', 'BANNER: "Sustainably sourced from 100% former forest."', 'ssb',
+      ['The Sales Pavilion', 'BANNER: "Sustainably sourced from 100% former forest."', 'sssb',
         b => {
           b.stack(860, 'w', 2); b.enemy(860, G - 88, 'sa');
           b.stack(960, 'g', 3); b.enemy(960, G - 132, 'sv');
@@ -161,18 +161,18 @@
         { intro: 'skunk' }],
       ['Steel Bones', 'PROGRESS REPORT: "The frame is up. The falcons have been asked to relocate."', 'sfts',
         b => { b.tower(960, [['s', 'c', 'fo'], ['g', 's', 'ar']]); b.tnt(858); b.enemy(1085, G, 'sa'); }],
-      ['Crane Game', 'SITE RULES: "Hard hats required. Nests prohibited."', 'fspt',
+      ['Crane Game', 'SITE RULES: "Hard hats required. Nests prohibited."', 'fsptf',
         b => {
-          b.crane(1000, 380, 230); b.tower(1000, [['g', 'w', 'ar']], { base: 380, w: 140 });
-          b.tower(1000, [['c', 'w', 'fo']], { w: 150 }); b.enemy(860, G, 'sa');
+          b.crane(1000, 410, 230); b.tower(1000, [['g', 'w', 'ar']], { base: 410, w: 140 });
+          b.tower(1000, [['w', 'w', 'sa']], { w: 150 }); b.enemy(860, G, 'sv');
         },
         { hint: 'Orange crane platforms never break. Knock things off them.' }],
       ["The 'Eco-Friendly' Condo Tower", 'BROCHURE: "LEED-certified! We painted one balcony green and added a plastic fern."', 'fpsts',
         b => { b.tower(960, [['c', 's', 'fo', 'sa'], ['g', 'c', 'ar'], ['g', 'w', 'ar']], { w: 190, mid: 1 }); b.tnt(835); b.tnt(1085); }],
-      ['Hanging Gardens (Plastic)', 'AWARD: "Winner, Best Use of Astroturf on a Suspended Slab."', 'sftpf',
+      ['Hanging Gardens (Plastic)', 'AWARD: "Winner, Best Use of Astroturf on a Suspended Slab."', 'sftpfs',
         b => {
           b.crane(860, 430, 170); b.stack(820, 'g', 1, 430); b.enemy(885, 430, 'sa');
-          b.crane(1100, 330, 190); b.tower(1100, [['g', 'w', 'ar']], { base: 330, w: 130 });
+          b.crane(1100, 370, 190); b.tower(1100, [['g', 'w', 'sa']], { base: 370, w: 130 });
           b.tower(985, [['s', 'c', 'fo']], { w: 140 }); b.tnt(1100);
         }],
       ['Greenwash Tower', 'PRESS KIT: "Carbon neutral*. (*Excluding the concrete, steel, glass and everything else.)"', 'fstpst',
@@ -213,17 +213,17 @@
     [
       ['The Security Gate', 'SIGN: "Authorized personnel only. Raccoons, this means you."', 'pftsg',
         b => { b.wall(780, 'c', 130, G, 30); b.tnt(780, G - 130); b.tower(980, [['s', 'c', 'fo', 'fo'], ['c', 's', 'ar']], { w: 180 }); b.enemy(860, G, 'sa'); }],
-      ['The Terraced Campus', 'MASTER PLAN: "Three tiers of synergy carved from one former hillside."', 'tgfspg',
+      ['The Terraced Campus', 'MASTER PLAN: "Three tiers of synergy carved from one former hillside."', 'tgfspgt',
         b => {
           b.ledge(840, 540, 170); b.ledge(1010, 470, 170); b.ledge(1180, 400, 170);
           b.tower(840, [['c', 'c', 'fo']], { base: 540, w: 130 });
           b.tower(1010, [['s', 'c', 'ar']], { base: 470, w: 130 });
           b.tower(1180, [['g', 's', 'ar'], ['g', 'w', 'sa']], { base: 400, w: 130 });
         }],
-      ['Executive Skybox', 'INVITATION: "Join the board for cocktails above what was the tree line."', 'fsgtpf',
+      ['Executive Skybox', 'INVITATION: "Join the board for cocktails above what was the tree line."', 'fsgtpfg',
         b => {
           b.crane(800, 440, 160); b.tower(800, [['g', 'w', 'ar']], { base: 440, w: 120 });
-          b.crane(990, 330, 170); b.tower(990, [['g', 's', 'ar']], { base: 330, w: 120 });
+          b.crane(990, 330, 170); b.tower(990, [['g', 'w', 'sa']], { base: 330, w: 120 });
           b.crane(1175, 440, 160); b.tower(1175, [['c', 'w', 'fo']], { base: 440, w: 120 });
           b.tower(990, [['s', 'c', 'fo', 'sa']], { w: 170 }); b.tnt(870);
         }],
@@ -247,7 +247,7 @@
 
   // Per-level tuning from the look-ahead bot (tests/solve.js): [animals trimmed from the lineup, bot's score].
   // 3 stars needs about 80 percent of the bot's score, 2 stars about 55 percent.
-  const TUNE = {"1-1": [0, 8193], "1-2": [0, 9465], "1-3": [0, 9947], "1-4": [0, 7476], "1-5": [0, 13888], "1-6": [0, 16798], "2-1": [0, 8034], "2-2": [0, 10835], "2-3": [0, 16897], "2-4": [0, 11140], "2-5": [1, 18733], "2-6": [0, 18772], "3-1": [0, 7848], "3-2": [0, 11070], "3-3": [0, 12180], "3-4": [1, 18622], "3-5": [0, 13207], "3-6": [0, 17859], "4-1": [0, 8715], "4-2": [0, 15752], "4-3": [0, 8767], "4-4": [1, 17527], "4-5": [0, 10085], "4-6": [2, 21496], "5-1": [0, 8908], "5-2": [0, 17089], "5-3": [0, 24233], "5-4": [0, 13244], "5-5": [2, 21662], "5-6": [2, 28516], "6-1": [1, 16198], "6-2": [1, 13480], "6-3": [0, 20209], "6-4": [2, 25366], "6-5": [1, 28145], "6-6": [2, 29477]};
+  const TUNE = {"1-1": [0, 8127], "1-2": [0, 9281], "1-3": [0, 9880], "1-4": [0, 10204], "1-5": [0, 13928], "1-6": [0, 16626], "2-1": [0, 7993], "2-2": [0, 10825], "2-3": [0, 16888], "2-4": [0, 13623], "2-5": [1, 18471], "2-6": [0, 18770], "3-1": [0, 8268], "3-2": [0, 16657], "3-3": [0, 13395], "3-4": [0, 24666], "3-5": [0, 17886], "3-6": [0, 20292], "4-1": [0, 11895], "4-2": [0, 15799], "4-3": [0, 13404], "4-4": [1, 17291], "4-5": [0, 12757], "4-6": [2, 20906], "5-1": [0, 8770], "5-2": [0, 18050], "5-3": [0, 25127], "5-4": [0, 13222], "5-5": [2, 18204], "5-6": [2, 29279], "6-1": [1, 15429], "6-2": [0, 19274], "6-3": [0, 19214], "6-4": [2, 25414], "6-5": [1, 31377], "6-6": [2, 28678]};
 
   /* Removes n animals from a lineup: repeats first (earliest copy of the most common animal), then the weakest. */
   function trimAmmo(ammo, n) {
@@ -321,12 +321,16 @@
     const slots = layouts[d < 0.15 ? Math.floor(rng() * 2) : Math.floor(rng() * 3)];
     const w = slots.length === 3 ? 110 : 150;
     let bossPlaced = !meta.boss;
+    const wantBridge = slots.length === 2 && rng() < 0.4; // two equal ground towers joined by a skybridge
+    let bridgeFloors = 0;
 
-    const grounded = [];
+    const grounded = [], tops = [], bases = [];
+    const pressure = meta.pressure || 0; // 0..1, grows on endless sites after difficulty tops out
     slots.forEach((x, si) => {
       const kind = rng();
       let base = G;
-      if (kind < 0.22 && d > 0.2) {              // rock terrace
+      if (wantBridge) { /* both towers stay on the ground */ }
+      else if (kind < 0.22 && d > 0.2) {              // rock terrace
         base = 540 - Math.floor(rng() * 3) * 30;
         b.ledge(x, base, w + 40);
       } else if (kind < 0.36 && d > 0.4 && slots.length < 3) { // crane platform above a ground frame
@@ -335,7 +339,8 @@
         b.crane(x, base, w + 50);
       }
       const maxHere = (base < G || w < 150) ? Math.min(2, maxFloors) : maxFloors;
-      const floors = 1 + Math.floor(rng() * maxHere);
+      let floors = 1 + Math.floor(rng() * maxHere);
+      if (wantBridge) { floors = Math.min(floors, 3); if (si === 0) bridgeFloors = floors; else floors = bridgeFloors; }
       const spec = [];
       let bossFloor = -1; // highest floor whose pillars leave room for the CEO (radius 29)
       for (let f = floors - 1; f >= 0 && bossFloor < 0; f--) if ((w - f * 14) * 0.42 - 11 >= 30) bossFloor = f;
@@ -347,13 +352,22 @@
         spec.push([pm, pick(mats), foe]);
       }
       const top = b.tower(x, spec, { w, base });
-      if (rng() < 0.3) b.enemy(x, top, pick(foes));
-      grounded.push(base === G || base < 420);
+      if (rng() < 0.3 + pressure * 0.4) b.enemy(x, top, pick(foes));
+      grounded.push(base === G || base < 420); tops.push(top); bases.push(base);
     });
     for (let si = 0; si < slots.length - 1; si++) {
       if (rng() < 0.4 + d * 0.2 && grounded[si] && grounded[si + 1]) b.tnt((slots[si] + slots[si + 1]) / 2);
     }
-    if (rng() < 0.35) b.tnt(slots[0] - (w + 40) / 2 - 28);
+    // Skybridge between two equal ground towers, with someone standing on it
+    if (wantBridge && bases[0] === G && bases[1] === G && tops[0] === tops[1]) {
+      const mid = (slots[0] + slots[1]) / 2;
+      b.plank(mid, tops[0], slots[1] - slots[0] - 60, pick(mats.filter(m => m !== 'g').concat('w')));
+      b.enemy(mid, tops[0] - 18, pick(foes));
+    }
+    // Either a fuel tank or a shield wall in front of the first building
+    const front = slots[0] - (w + 40) / 2 - 28, fr = rng();
+    if (fr < 0.3) b.tnt(front);
+    else if (fr < 0.3 + 0.12 + d * 0.2) b.wall(front, pick(strong), 110 + Math.floor(rng() * 3) * 25, G, 26);
 
     // Lineup: counters for the materials on site, then random picks
     const used = {};
@@ -361,7 +375,7 @@
     const counter = { wood: 'beaver', glass: 'falcon', concrete: 'turtle', steel: 'grizzly' };
     const want = Object.keys(counter).sort((a, c) => (used[c] || 0) - (used[a] || 0))
       .filter(m => used[m] && pool.includes(counter[m])).map(m => counter[m]);
-    const n = Math.max(3, Math.min(6, 1 + Math.ceil(b.enemies.length * 0.8)));
+    const n = Math.max(3, Math.min(6, 1 + Math.ceil(b.enemies.length * 0.8)) - Math.floor(pressure * 2));
     const ammo = [];
     for (let i = 0; i < n; i++) ammo.push(i < want.length && i < n - 1 ? want[i] : pick(pool));
     // deterministic shuffle
@@ -375,7 +389,8 @@
 
   function endlessSite(n, pool) {
     const d = Math.min(1, 0.1 + (n - 1) * 0.03);
-    const L = generate(n * 9973 + 1337, d, pool && pool.length ? pool : WF.ANIMAL_ORDER, { id: 'E' + n, endless: n, boss: n % 5 === 0 });
+    const pressure = Math.max(0, Math.min(1, (n - 31) / 70)); // after site 31: more rooftop developers, fewer animals
+    const L = generate(n * 9973 + 1337, d, pool && pool.length ? pool : WF.ANIMAL_ORDER, { id: 'E' + n, endless: n, boss: n % 5 === 0, pressure });
     L.title = 'Site ' + n + ': ' + L.title;
     return L;
   }

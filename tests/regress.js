@@ -252,6 +252,54 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   await p.keyboard.press('KeyP'); await p.waitForTimeout(100);
   check(r14.dragging && !r14b.dragging && r14b.shots === 0, 'pausing mid-drag cancels the drag without firing');
 
+
+  // 15. a hit high on a pillar tips its top away from the shooter
+  const r15 = await p.evaluate(() => {
+    const g = new WF.Game({ id: 'tip', blocks: [{ x: 900, y: 540, w: 24, h: 120, mat: 'steel' }], enemies: [{ x: 1500, y: 560, kind: 'surveyor' }], ammo: ['beaver'], stars: [1, 2, 3] }, {});
+    g.launch(1, 0); const pr = g.projectiles[0]; pr.x = 840; pr.y = 492; pr.vx = 500; pr.vy = 0;
+    let w = 0; for (let i = 0; i < 12; i++) { pr.vy = 0; g.step(1 / 60); if (Math.abs(g.blocks[0].omega) > Math.abs(w)) w = g.blocks[0].omega; }
+    return w;
+  });
+  check(r15 > 0, 'upper-left hit rotates the pillar clockwise, away from the shooter (omega ' + r15.toFixed(2) + ')');
+
+  // 16. developers do not overlap each other
+  const r16 = await p.evaluate(() => {
+    const g = new WF.Game({ id: 'sep', blocks: [], enemies: [{ x: 900, y: 578, kind: 'foreman' }, { x: 910, y: 578, kind: 'foreman' }], ammo: ['beaver'], stars: [1, 2, 3] }, {});
+    g.wakeAll(); for (let i = 0; i < 60; i++) g.step(1 / 60);
+    return Math.hypot(g.enemies[0].x - g.enemies[1].x, g.enemies[0].y - g.enemies[1].y);
+  });
+  check(r16 >= 43, 'overlapping developers are pushed apart (' + r16.toFixed(0) + ' apart)');
+
+  // 17. endless keeps changing: bridges and shield walls appear, and late sites get fewer animals per developer
+  const r17 = await p.evaluate(() => {
+    let bridges = 0, walls = 0; const ratio = n => { let a = 0, e = 0; for (let k = n; k < n + 30; k++) { const L = WF.Levels.endlessSite(k, null); a += L.ammo.length; e += L.enemies.length; } return a / e; };
+    for (let n = 1; n <= 120; n++) {
+      const L = WF.Levels.endlessSite(n, null);
+      if (L.blocks.some(b => b.h === 18 && b.w > 150)) bridges++;
+      if (L.blocks.some(b => b.w === 26 && b.h >= 110)) walls++;
+    }
+    return { bridges, walls, early: ratio(32), late: ratio(110) };
+  });
+  check(r17.bridges >= 5 && r17.walls >= 5, `endless has bridges (${r17.bridges}) and shield walls (${r17.walls}) in 120 sites`);
+  check(r17.late < r17.early, `late endless sites give fewer animals per developer (${r17.early.toFixed(2)} then ${r17.late.toFixed(2)})`);
+
+  // 18. keyboard: arrows aim, Enter fires, Space uses the move; dialogs take focus and trap Tab
+  await p.evaluate(() => { WF.App.startLevel(WF.Levels.CAMPAIGN[0]); });
+  await p.waitForTimeout(200);
+  await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(60);
+  const aimed = await p.evaluate(() => WF.App.game.dragging && WF.App.game.bird.x < WF.C.SLING_X);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(250);
+  const fired = await p.evaluate(() => WF.App.game.shotsFired === 1);
+  await p.keyboard.press('Space'); await p.waitForTimeout(100);
+  const used = await p.evaluate(() => WF.App.game.projectiles.some(q => q.abilityUsed));
+  check(aimed && fired && used, `keyboard can aim (${aimed}), fire (${fired}) and use the move (${used})`);
+  await p.keyboard.press('KeyP'); await p.waitForTimeout(100);
+  const f1 = await p.evaluate(() => document.activeElement && document.activeElement.id);
+  for (let i = 0; i < 9; i++) await p.keyboard.press('Tab');
+  const inside = await p.evaluate(() => !!document.activeElement.closest('#overlay-pause'));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+  check(f1 === 'btn-resume' && inside && !(await p.isVisible('#overlay-pause')), 'pause dialog takes focus, keeps Tab inside, and Escape closes it');
+
   check(errs.length === 0, 'no page errors: ' + errs.join(' | '));
   await br.close(); server.close();
   console.log(fails.length ? '\n' + fails.length + ' FAILED' : '\nALL PASSED');

@@ -117,11 +117,54 @@
   canvas.addEventListener('pointerup', pointerEnd);
   canvas.addEventListener('pointercancel', e => { if (pointer && e.pointerId === pointer.id) cancelDrag(); });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
+  // Keyboard aiming: arrows set angle and power, Enter or Space fires.
+  const kb = { pull: 90, ang: 35 };
+  function kbAim() {
+    if (!game || !game.bird || game.ended) return false;
+    if (!game.dragging) { if (!game.startDrag(C.SLING_X, C.SLING_Y)) return false; if (scout) setScout(false); panX = null; }
+    const a = kb.ang * Math.PI / 180;
+    game.moveDrag(C.SLING_X - kb.pull * Math.cos(a), C.SLING_Y + kb.pull * Math.sin(a));
+    return true;
+  }
+  function topOverlay() {
+    const open = Array.from(document.querySelectorAll('.overlay, .screen')).filter(el => !el.classList.contains('hidden'));
+    return open.find(el => el.classList.contains('overlay')) || open[0] || null;
+  }
   window.addEventListener('keydown', e => {
-    if (mode !== 'play') return;
-    if (e.code === 'Space') { e.preventDefault(); if (!paused && game) doTap(); }
-    else if (e.code === 'KeyR' && !paused && !resultShown) restart();
-    else if (e.code === 'KeyP' || e.code === 'Escape') { if (!resultShown && $('overlay-intro').classList.contains('hidden')) setPaused(!paused); }
+    const ov = topOverlay();
+    if (ov) { // dialogs and menus: keep Tab inside, Escape closes what can be closed
+      if (e.key === 'Tab') {
+        const f = Array.from(ov.querySelectorAll('button:not([disabled]):not(.locked)')).filter(b => b.offsetParent !== null);
+        if (f.length) {
+          const i = f.indexOf(document.activeElement);
+          if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+          else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+        }
+      } else if (e.key === 'Escape') {
+        if (ov.id === 'overlay-pause') setPaused(false);
+        else if (ov.id === 'overlay-help' || ov.id === 'overlay-settings') closeOverlay(ov.id);
+        else if (ov.id === 'screen-levels') showScreen('worlds');
+        else if (ov.id === 'screen-worlds') showScreen('title');
+      }
+      return;
+    }
+    if (mode !== 'play' || paused) return;
+    const flying = game && game.flying();
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      if (flying) doTap();
+      else if (game && game.dragging && !pointer) { if (game.release()) { if (!/^Tap/.test(hud.hint || '')) hideHint(); fadeBanner(); } }
+      else if (!pointer) kbAim();
+    } else if (e.code.indexOf('Arrow') === 0 && !pointer && !flying) {
+      e.preventDefault();
+      const step = e.shiftKey ? 1 : 4;
+      if (e.code === 'ArrowUp') kb.ang = Math.min(86, kb.ang + step);
+      if (e.code === 'ArrowDown') kb.ang = Math.max(0, kb.ang - step);
+      if (e.code === 'ArrowLeft') kb.pull = Math.min(C.MAX_PULL, kb.pull + step);
+      if (e.code === 'ArrowRight') kb.pull = Math.max(20, kb.pull - step);
+      kbAim();
+    } else if (e.code === 'KeyR' && !resultShown) restart();
+    else if (e.code === 'KeyP' || e.code === 'Escape') { if (game && game.dragging && e.code === 'Escape') cancelDrag(); else if (!resultShown) setPaused(true); }
   });
 
   // --------------------------------------------------------------- screens
@@ -131,6 +174,7 @@
     if (name === 'title') refreshTitle();
     if (name === 'worlds') refreshWorlds();
     if (name === 'levels') refreshLevels();
+    focusFirst($('screen-' + name));
   }
   function starStr(n) { return '<span class="stars">' + '★'.repeat(n) + '<span class="dim">' + '★'.repeat(3 - n) + '</span></span>'; }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -195,8 +239,21 @@
   }
 
   // -------------------------------------------------------------- overlays
-  function openOverlay(id) { $(id).classList.remove('hidden'); }
-  function closeOverlay(id) { $(id).classList.add('hidden'); }
+  const focusStack = [];
+  function focusFirst(el) { const b = el.querySelector('.primary:not(.hidden):not([disabled])') || el.querySelector('button:not([disabled]):not(.locked)'); if (b) b.focus({ preventScroll: true }); }
+  function openOverlay(id) {
+    const el = $(id);
+    if (el.classList.contains('hidden')) focusStack.push(document.activeElement);
+    el.classList.remove('hidden'); focusFirst(el);
+  }
+  function closeOverlay(id) {
+    const el = $(id);
+    if (el.classList.contains('hidden')) return;
+    el.classList.add('hidden');
+    const prev = focusStack.pop();
+    if (prev && prev.focus && document.contains(prev) && prev.offsetParent !== null) prev.focus({ preventScroll: true });
+    else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
   function syncToggles() {
     document.querySelectorAll('[data-setting]').forEach(b => b.classList.toggle('off', !Save.data.settings[b.dataset.setting]));
     Audio.setSfx(Save.data.settings.sfx); Audio.setMusic(Save.data.settings.music);
@@ -269,7 +326,7 @@
     paused = on;
     if (on) cancelDrag();
     $('pause-level').textContent = (level.world ? 'Site ' + level.id + ' · ' + level.title : level.title) + ' · 3 stars at ' + level.stars[2].toLocaleString();
-    $('overlay-pause').classList.toggle('hidden', !on);
+    if (on) openOverlay('overlay-pause'); else closeOverlay('overlay-pause');
   }
   function showIntro(kind) {
     const d = WF.WILDLIFE[kind];
@@ -342,6 +399,7 @@
   $('btn-endless').addEventListener('click', () => { Audio.unlock(); Audio.sfx('click'); startLevel(Levels.endlessSite(Save.data.endless.site, Save.unlockedAnimals())); });
   $('btn-help').addEventListener('click', () => { Audio.unlock(); Audio.sfx('click'); buildRoster(); openOverlay('overlay-help'); });
   $('btn-settings').addEventListener('click', () => { Audio.unlock(); Audio.sfx('click'); resetArmed = false; $('btn-reset').textContent = 'Erase all progress'; $('reset-note').textContent = ''; openOverlay('overlay-settings'); });
+  document.querySelectorAll('#hud button').forEach(b => b.addEventListener('click', () => b.blur())); // keep Space and Enter for the game
   $('btn-pause').addEventListener('click', () => { Audio.sfx('click'); setPaused(true); });
   $('btn-resume').addEventListener('click', () => { Audio.sfx('click'); setPaused(false); });
   let restartArm = 0;

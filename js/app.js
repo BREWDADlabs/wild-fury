@@ -477,7 +477,10 @@
     showScreen('title');
     if (!Save.data.helpSeen && Save.campaignStars() === 0) { /* first visit: help is one tap away, do not block */ Save.data.helpSeen = true; Save.write(); }
     requestAnimationFrame(frame);
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    // Offline support is optional: inside a sandboxed frame (itch.io, embeds) the browser forbids it, and that must never matter.
+    let canWorker = false;
+    try { canWorker = window.self === window.top && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol); } catch (e) { canWorker = false; }
+    if (canWorker) try {
       const hadWorker = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (!hadWorker) return;
@@ -485,7 +488,7 @@
       });
       $('toast').addEventListener('click', () => location.reload());
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-    }
+    } catch (e) { /* no offline support here; the game itself is unaffected */ }
   }
 
   // Small surface for automated tests

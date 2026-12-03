@@ -18,6 +18,10 @@ To make it installable on a phone (home-screen icon, works offline), host this f
 - Keyboard play: arrow keys aim, Enter or Space fires and uses the special move.
 - All art is drawn in code and all sound and music is synthesized. There are no image or audio files besides the app icons.
 
+## itch.io
+
+Run `./build-itch.sh` to make `../wild-fury-itch.zip`: only the runtime files, with `index.html` at the zip root. Upload it as an HTML5 game. `node tests/itch.js` unpacks that zip and plays it inside a sandboxed iframe the way itch.io embeds games.
+
 ## Files
 
 | File | Purpose |
@@ -39,7 +43,7 @@ The tests need Node and Playwright with Chromium.
 - `node tests/regress.js` holds the regression tests for bugs found in review (late losses, steep pulls, lost progress, shared service-worker caches, rotation, daily fairness).
 - `node tests/solve.js` runs a look-ahead bot, using the same drag-and-release path a player has, that must win every campaign level and a sample of generated sites. Its scores set the star thresholds (`TUNE` in `js/levels.js`).
 - `node tests/ui.js` drives the real page: menus, a mouse shot, pause, results, saving, unlocks, phone layout.
-- `node tests/make-icons.js` redraws the app icons.
+- `node tests/make-icons.js` redraws the app icons. `node tests/make-cover.js` redraws the cover images in `cover/`.
 
 ## License
 
